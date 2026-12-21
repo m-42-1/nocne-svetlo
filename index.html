@@ -16,8 +16,11 @@
 <style>
   :root {
     --bg: #000;
-    --txt: #7a2e00;
-    --txt-hi: #b04400;
+    /* Panel nastavení: text aspoň 4,5:1 na čiernej (WCAG 1.4.3) – stále len teplé tóny bez modrej. */
+    --txt: #d05800;      /* 5,1:1 na #000 */
+    --txt-hi: #e06800;   /* 6,2:1 na #000, 5,9:1 na tlačidle */
+    /* Nočná obrazovka zámerne takmer čierna (viď design-decisions.md). */
+    --night-txt: #7a2e00;
     --line: #2e1100;
     --btn: #120500;
     --acc: #ff5a00;
@@ -52,7 +55,7 @@
   .msg {
     position: fixed; left: 16px; right: 16px;
     text-align: center; font-size: 15px;
-    color: var(--txt);
+    color: var(--night-txt);
     pointer-events: none;
     z-index: 3;
     opacity: 0;
@@ -112,9 +115,44 @@
   #countdown.dim + #countdownCap { color: #b04400; }
   @media (orientation: landscape) {
     #hint { bottom: 14px; }
-    #toast { top: 10px; }
   }
   #toast { top: 40px; top: calc(40px + env(safe-area-inset-top)); z-index: 11; } /* nad panelom */
+  @media (orientation: landscape) {
+    #toast { top: 6px; } /* naležato nad hodinami */
+  }
+  /* V paneli je toast dole v bubline – hore by sa miešal s hlavičkou. */
+  body.panel-open #toast {
+    top: auto; bottom: 12px; bottom: max(12px, env(safe-area-inset-bottom));
+    width: -webkit-fit-content; width: fit-content; margin: 0 auto;
+    padding: 8px 16px; background: #2a0e00; border-radius: 20px;
+  }
+  /* Texty na rozsvietenej ploche: tmavé, na tlmenom svetle oranžové (hnedé by pri strednej intenzite zmizli). */
+  body[data-light="on"] .msg, body[data-light="on"] #micWarn { color: #000000cc; }
+  body[data-light="on"] #listenBtn { color: #00000080; }
+  body[data-light="on"] #listenBtn.temp { color: #00000099; }
+  body[data-light="on"] #listenBtn.bad { color: #000000cc; }
+  body.dim-light[data-light="on"] .msg, body.dim-light[data-light="on"] #micWarn { color: #b04400; }
+  body.dim-light[data-light="on"] #listenBtn { color: #7a2e00; }
+  body.dim-light[data-light="on"] #listenBtn.bad { color: #b04400; }
+  /* nad otvoreným panelom je toast obsah na čítanie → plný kontrast */
+  body.panel-open[data-light] .msg { color: var(--txt-hi); }
+  /* výzva mikrofónu je na tom istom mieste ako popisok odpočtu */
+  body.mic-warn #countdown + #countdownCap { opacity: 0; }
+
+  /* Kedy sa svietilo naposledy – len na svetle; naležato vľavo dole, na výšku hore. */
+  #lastLight {
+    position: fixed; z-index: 3; pointer-events: none; white-space: nowrap;
+    left: 20px; left: max(20px, env(safe-area-inset-left));
+    bottom: 20px; bottom: max(20px, env(safe-area-inset-bottom));
+    font-size: 15px; color: #000000b3; opacity: 0; transition: opacity 600ms ease;
+  }
+  @media (max-height: 260px) { #lastLight { bottom: 8px; } } /* naležato s lištami Safari */
+  body[data-light="on"] #lastLight { opacity: 1; }
+  body.dim-light #lastLight { color: #b04400; }
+  body.mic-warn[data-light] #lastLight { opacity: 0; } /* výzva mikrofónu má prednosť */
+  @media (orientation: portrait) {
+    #lastLight { left: 0; right: 0; bottom: auto; text-align: center; top: 14px; top: calc(14px + env(safe-area-inset-top)); }
+  }
 
   #listenBtn {
     position: fixed; z-index: 4;
@@ -156,43 +194,48 @@
   .sec { padding: 14px 0 6px; border-bottom: 1px solid var(--line); }
   .sec:last-child { border-bottom: 0; }
   h2 {
-    font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
+    font-size: 14px; font-weight: 600;
     color: var(--txt); margin: 0 0 12px;
   }
   .row { margin: 0 0 14px; }
   .rh { display: flex; justify-content: space-between; align-items: baseline; font-size: 15px; margin: 0 0 4px; }
   .rh b { font-weight: 600; color: var(--txt-hi); white-space: nowrap; margin-left: 8px; }
-  .small { font-size: 13px; margin: 6px 0 0; }
+  .night { display: flex; font-size: 15px; padding: 4px 0; font-variant-numeric: tabular-nums; }
+  .night b { flex: 0 0 70px; font-weight: 400; color: var(--txt-hi); }
+  .night span { flex: 1 1 auto; }
+  .small { font-size: 14px; margin: 6px 0 0; }
   .small:empty { display: none; }
   button {
     font: inherit; color: var(--txt-hi);
     background: var(--btn);
     border: 1px solid var(--line);
-    border-radius: 10px;
+    border-radius: 12px;
     min-height: 44px; min-width: 44px;
     padding: 0 12px;
     touch-action: manipulation;
     -webkit-appearance: none; appearance: none;
   }
   button:active { background: #200a00; }
+  #panel:focus { outline: none; }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--txt-hi); outline-offset: 2px; }
   button:disabled { opacity: .6; }
   .seg { display: flex; }
   .seg button { flex: 1 1 0; margin-right: 8px; }
   .seg button:last-child { margin-right: 0; }
-  .seg button[aria-pressed="true"] { border-color: #6a2600; background: #2a0e00; }
+  /* vybraná možnosť: nielen farbou, ale aj fajkou a hrubším písmom */
+  .seg button[aria-pressed="true"] { border-color: var(--txt); background: #2a0e00; font-weight: 600; }
+  .seg button[aria-pressed="true"]:before { content: "\2713\00a0"; }
   .wide { width: 100%; }
   .pair button { width: 100%; }
   .pair button:first-child { margin-bottom: 10px; }
   .stepper { display: flex; align-items: center; }
   .stepper button { width: 52px; font-size: 22px; }
   .stepper output { flex: 1 1 auto; text-align: center; color: var(--txt-hi); font-size: 17px; white-space: nowrap; }
-  .win { display: flex; }
-  .cell { flex: 1 1 0; }
-  .cell:first-child { margin-right: 16px; }
-  .cell .cap { display: block; font-size: 13px; text-align: center; margin: 0 0 4px; }
-  /* naležato má bunka ~122 pt: 40 + čas + 40 sa zmestí */
-  .cell .stepper button { width: 40px; min-width: 40px; }
-  .cell .stepper output { font-size: 16px; }
+  /* od / do pod sebou: tlačidlá v plnej veľkosti a čas sa ich nedotýka */
+  .cell { display: flex; align-items: center; }
+  .cell:first-child { margin-bottom: 8px; }
+  .cell .cap { flex: 0 0 32px; font-size: 14px; }
+  .cell .stepper { flex: 1 1 auto; }
   input[type=range] {
     -webkit-appearance: none; appearance: none;
     width: 100%; height: 44px; margin: 0;
@@ -203,7 +246,7 @@
   input[type=range]::-webkit-slider-thumb {
     -webkit-appearance: none; appearance: none;
     width: 28px; height: 28px; margin-top: -11px;
-    border-radius: 50%; background: #8a3300; border: 0;
+    border-radius: 50%; background: var(--txt); border: 0;
   }
   .switch {
     width: 100%; display: flex; align-items: center; justify-content: space-between;
@@ -257,7 +300,7 @@
     flex-direction: column; align-items: center; justify-content: center;
     right: 4vw; top: 14vh; top: 14svh; width: 32vw; height: 63vh; height: 63svh;
     min-height: 0; padding: 8px;
-    background: transparent; border: 3px solid currentColor; border-radius: 18px;
+    background: transparent; border: 3px solid currentColor; border-radius: 20px;
     color: #000; opacity: .55;
     transition: opacity 600ms ease;
   }
@@ -269,6 +312,11 @@
   #hoodBtn svg { width: 38%; max-width: 96px; height: auto; fill: currentColor; margin-bottom: 8px; }
   #hoodBtn.playing .fan { transform-origin: 24px 24px; animation: hoodspin .6s linear infinite; }
   @keyframes hoodspin { to { transform: rotate(360deg); } }
+  /* Obmedziť pohyb (iOS): vrtuľa sa netočí, prepínače len preskočia; prelínanie svetla ostáva. */
+  @media (prefers-reduced-motion: reduce) {
+    #hoodBtn.playing .fan { animation: none; }
+    .knob:after { transition: none; }
+  }
   .hood-sub { margin-top: 8px; font-size: 21px; letter-spacing: .04em; white-space: nowrap; font-variant-numeric: tabular-nums; }
   /* naležato: hodiny a odpočet uhnú doľava (aj počas zhasínania, aby neposkočili) */
   body.hood-on #face { padding-right: 38vw; }
@@ -298,6 +346,7 @@
   <div id="countdownCap">do zhasnutia</div>
 </div>
 
+<div id="lastLight"></div>
 <button type="button" id="listenBtn" aria-label="Počúvanie zvuku"></button>
 <div id="micWarn" role="status">Mikrofón nepočúva – ťukni</div>
 <button type="button" id="hoodBtn" aria-label="Digestor – upokojujúci zvuk">
@@ -305,11 +354,17 @@
   <span class="hood-sub" id="hoodSub"></span>
 </button>
 
-<div id="panel" role="dialog" aria-label="Nastavenia">
+<div id="panel" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="panelTitle">
   <div class="phead">
-    <h1>Nastavenia</h1>
+    <h1 id="panelTitle">Nastavenia</h1>
     <button type="button" id="closePanel">Zavrieť</button>
   </div>
+
+  <section class="sec">
+    <h2 id="nightTitle"></h2>
+    <div class="rh"><span id="nightSummary"></span><b id="nightCount"></b></div>
+    <div id="nightList"></div>
+  </section>
 
   <div class="cols">
     <section class="sec">
@@ -328,7 +383,7 @@
         <div class="row">
           <div class="rh">Hlasitosť <b id="levelVal">–</b></div>
           <div class="meter"><div id="meterFill"></div><div id="meterMark"></div></div>
-          <div class="meter acc" aria-label="Akumulátor zvuku"><div id="accFill"></div></div>
+          <div class="meter acc" role="img" aria-label="Akumulátor zvuku"><div id="accFill"></div></div>
           <p class="small" id="soundHit"></p>
         </div>
         <div class="row">
@@ -342,27 +397,27 @@
       <div class="row">
         <div class="rh">Svieti po zapnutí</div>
         <div class="stepper">
-          <button type="button" id="minDown" aria-label="Menej">−</button>
+          <button type="button" id="minDown" aria-label="Svieti kratšie">−</button>
           <output id="minutesVal"></output>
-          <button type="button" id="minUp" aria-label="Viac">+</button>
+          <button type="button" id="minUp" aria-label="Svieti dlhšie">+</button>
         </div>
       </div>
       <div class="rh">Kedy počúvať</div>
-      <div class="row win">
+      <div class="row">
         <div class="cell">
           <span class="cap">od</span>
           <div class="stepper">
-            <button type="button" id="fromDown" aria-label="Od skôr">−</button>
+            <button type="button" id="fromDown" aria-label="Počúvať od skôr">−</button>
             <output id="fromVal"></output>
-            <button type="button" id="fromUp" aria-label="Od neskôr">+</button>
+            <button type="button" id="fromUp" aria-label="Počúvať od neskôr">+</button>
           </div>
         </div>
         <div class="cell">
           <span class="cap">do</span>
           <div class="stepper">
-            <button type="button" id="toDown" aria-label="Do skôr">−</button>
+            <button type="button" id="toDown" aria-label="Počúvať do skôr">−</button>
             <output id="toVal"></output>
-            <button type="button" id="toUp" aria-label="Do neskôr">+</button>
+            <button type="button" id="toUp" aria-label="Počúvať do neskôr">+</button>
           </div>
         </div>
       </div>
@@ -382,9 +437,9 @@
         <div class="row">
           <div class="rh">Hrá</div>
           <div class="stepper">
-            <button type="button" id="hoodDown" aria-label="Menej">−</button>
+            <button type="button" id="hoodDown" aria-label="Digestor hrá kratšie">−</button>
             <output id="hoodMinVal"></output>
-            <button type="button" id="hoodUp" aria-label="Viac">+</button>
+            <button type="button" id="hoodUp" aria-label="Digestor hrá dlhšie">+</button>
           </div>
         </div>
       </div>
@@ -423,9 +478,9 @@
         <div class="row">
           <div class="rh">Zvuk musí trvať aspoň</div>
           <div class="stepper">
-            <button type="button" id="durDown" aria-label="Menej">−</button>
+            <button type="button" id="durDown" aria-label="Kratší zvuk stačí">−</button>
             <output id="durVal"></output>
-            <button type="button" id="durUp" aria-label="Viac">+</button>
+            <button type="button" id="durUp" aria-label="Zvuk musí trvať dlhšie">+</button>
           </div>
         </div>
         <div class="row">
@@ -460,7 +515,7 @@
   try { if (window.top !== window.self) return; } catch (e) { return; }
 
   // ---------- Konštanty ----------
-  var APP_VERSION = '2.1';
+  var APP_VERSION = '2.4';
   var STORAGE_KEY = 'nocne-svetlo-v1';
   var SETTINGS_VERSION = 7;
   var COLORS = { orange: '#FF5A00', red: '#FF1000' };
@@ -496,6 +551,11 @@
   var LOG_KEY = 'nocne-svetlo-log';
   var LOG_MAX = 50;
   var LOG_SHOW = 10;
+  var NIGHT_KEY = 'nocne-svetlo-svietenia';
+  var NIGHT_MAX = 60;                    // uložené rozsvietenia
+  var NIGHT_ROWS = 6;                    // v nastaveniach
+  var NIGHT_MERGE_MS = 5 * 60 * 1000;    // znova do 5 min po zhasnutí = to isté vstávanie
+  var LAST_LIGHT_MAX_MS = 24 * 60 * 60 * 1000;
   var SOUND_TEST_MS = 60 * 1000;
   var CTX_REBUILD_MS = 1000;
   var CTX_RESUME_EVERY_MS = 500;
@@ -674,6 +734,92 @@
     } catch (e) { selectLog(); }
   }
 
+  // ---------- Prehľad noci (len v telefóne; nič sa neodosiela) ----------
+  var nights = { list: [], open: false }; // list: [začiatok, koniec, 'sound' | 'manual']; open = posledné práve svieti
+
+  function loadNights() {
+    var v = null;
+    try { v = JSON.parse(window.localStorage.getItem(NIGHT_KEY) || '[]'); } catch (e) { v = null; }
+    var t = now();
+    nights.list = (Array.isArray(v) ? v : []).filter(function (x) {
+      return Array.isArray(x) && typeof x[0] === 'number' && typeof x[1] === 'number' && x[0] <= t;
+    }).map(function (x) {
+      // stránka sa načítala počas svietenia → uložený je len plánovaný koniec
+      return [x[0], clamp(x[1], x[0], t), x[2] === 'sound' ? 'sound' : 'manual'];
+    });
+  }
+
+  function saveNights() {
+    try { window.localStorage.setItem(NIGHT_KEY, JSON.stringify(nights.list)); } catch (e) { /* ostane v pamäti */ }
+  }
+
+  function nightStart(source) {
+    var t = now(), last = nights.list[nights.list.length - 1];
+    if (last && t >= last[1] && t - last[1] < NIGHT_MERGE_MS) last[1] = light.offAt;
+    else nights.list.push([t, light.offAt, source === 'manual' ? 'manual' : 'sound']);
+    nights.list = nights.list.slice(-NIGHT_MAX);
+    nights.open = true;
+    saveNights();
+  }
+
+  function nightEnd() {
+    if (!nights.open) return;
+    nights.open = false;
+    var last = nights.list[nights.list.length - 1];
+    last[1] = Math.max(last[0], now());
+    saveNights();
+  }
+
+  function fmtAgo(ms) {
+    var min = Math.floor(ms / 60000), h = Math.floor(min / 60), m = min % 60;
+    return h ? h + ' h' + (m ? ' ' + m + ' min' : '') : m + ' min';
+  }
+
+  /** Začiatok predošlého svietenia – čas od posledného vstávania. */
+  function renderLastLight() {
+    var prev = nights.list[nights.list.length - (nights.open ? 2 : 1)];
+    // v celých minútach ako hodiny nad tým, aby čísla vždy sedeli
+    var ago = prev ? (Math.floor(now() / 60000) - Math.floor(prev[0] / 60000)) * 60000 : -1;
+    el.lastLight.textContent = light.on && ago >= 0 && ago < LAST_LIGHT_MAX_MS ? 'Naposledy pred ' + fmtAgo(ago) : '';
+  }
+
+  /** Noc = od poludnia do poludnia; kým dnes nič nebolo, ukazuje sa minulá. */
+  function renderNight() {
+    if (!panel.open) return;
+    var noon = new Date(now());
+    if (noon.getHours() < 12) noon.setDate(noon.getDate() - 1);
+    noon.setHours(12, 0, 0, 0);
+    var from = noon.getTime();
+    noon.setDate(noon.getDate() - 1);
+    var prevFrom = noon.getTime();
+    var rows = nights.list.filter(function (x) { return x[0] >= from; });
+    var past = false;
+    if (!rows.length) {
+      rows = nights.list.filter(function (x) { return x[0] >= prevFrom; });
+      past = rows.length > 0;
+    }
+    el.nightTitle.textContent = past ? 'Minulá noc' : 'Dnešná noc';
+    el.nightSummary.textContent = rows.length ? 'Rozsvietené' : 'Zatiaľ sa nesvietilo.';
+    el.nightCount.textContent = rows.length ? rows.length + '×' : '';
+    el.nightList.textContent = '';
+    var add = function (cells) {
+      var d = document.createElement('div');
+      d.className = 'night';
+      cells.forEach(function (c) {
+        var n = document.createElement(c[0]);
+        n.textContent = c[1];
+        d.appendChild(n);
+      });
+      el.nightList.appendChild(d);
+    };
+    if (rows.length > NIGHT_ROWS) add([['span', 'Skôr ešte ' + (rows.length - NIGHT_ROWS) + '×']]);
+    var last = nights.list[nights.list.length - 1];
+    rows.slice(-NIGHT_ROWS).forEach(function (x) {
+      add([['b', fmtTime(minutesOfDay(x[0]))], ['span', x[2] === 'sound' ? 'zvuk' : 'ťuk'],
+        ['div', nights.open && x === last ? 'svieti' : fmtDuration(x[1] - x[0])]]);
+    });
+  }
+
   // ---------- Hlásenia na ploche ----------
   var el = {};
   var toastTimer = null;
@@ -712,15 +858,20 @@
     else armOffTimer();
   }
 
-  function lightOn(source, fadeMs) {
+  function lightOn(source, fadeMs, test) {
+    var wasOn = light.on;
     light.on = true;
     light.source = source;
     document.body.setAttribute('data-light', 'on');
     el.light.style.background = COLORS[settings.color];
     setLayer(settings.intensity / 100, fadeMs);
     scheduleOff();
-    // čierny panel by zakryl svetlo, ktoré rozsvietil plač
-    if (panel.open && source !== 'manual') closePanel();
+    if (!wasOn && !test) nightStart(source);
+    renderNight();
+    // čierny panel by zakryl svetlo, ktoré rozsvietil plač; keď už svietilo, plač ho len predĺži
+    if (panel.open && source !== 'manual' && !wasOn) closePanel();
+    el.hint.classList.remove('show'); // na svetle by sa krížila s odpočtom a digestorom
+    renderTone();
     renderCountdown();
     renderClock();
     renderHood();
@@ -747,6 +898,8 @@
 
   function lowLight() { return settings.intensity < 40; }
 
+  function renderTone() { document.body.classList.toggle('dim-light', lowLight()); }
+
   var clockTimer = null;
 
   /** Denný čas HH:MM na ploche; prekreslí sa presne na začiatku ďalšej minúty. */
@@ -757,12 +910,15 @@
     var txt = fmtTime(minutesOfDay(t));
     if (el.clock.textContent !== txt) el.clock.textContent = txt;
     if (el.bigClock.textContent !== txt) el.bigClock.textContent = txt;
+    renderLastLight();
     el.clock.className = light.on ? 'lit' + (lowLight() ? ' dim' : '') : '';
     clockTimer = setTimeout(renderClock, 60000 - (t % 60000) + 20);
   }
 
   function lightOff(source) {
     light.on = false;
+    nightEnd();
+    renderNight();
     light.source = null;
     clearTimeout(light.timer);
     document.body.setAttribute('data-light', 'off');
@@ -787,11 +943,11 @@
     opts = opts || {};
     if (source === 'manual') {
       mutedUntil = 0;
-      lightOn(source, FADE_IN_MS);
+      lightOn(source, FADE_IN_MS, opts.test);
       return true;
     }
     if (!opts.force && now() < mutedUntil) return false;
-    lightOn(source, opts.fadeMs || FADE_IN_SOUND_MS);
+    lightOn(source, opts.fadeMs || FADE_IN_SOUND_MS, opts.test);
     return true;
   }
 
@@ -1263,7 +1419,7 @@
     if (snd.acc >= Math.round(settings.minSoundSec * 1000)) {
       snd.acc = 0;
       var testing = soundTesting(t);
-      if (requestLight('sound', { fadeMs: FADE_IN_SOUND_MS, force: testing })) {
+      if (requestLight('sound', { fadeMs: FADE_IN_SOUND_MS, force: testing, test: testing })) {
         snd.lastHitAt = t;
         if (testing) toast('Zvuk rozpoznaný – svetlo sa rozsvieti', 3000);
       }
@@ -1289,6 +1445,8 @@
 
   function startCalibration() {
     if (!settings.soundEnabled) { setCalibMsg('Najprv zapni „Rozsvietiť pri zvuku“.'); return; }
+    // doznievajúci digestor by sa zmeral ako ticho → prah by bol privysoko
+    if (hood.playing || now() < hood.quietUntil) { toast('Kalibrovať sa dá až po digestore', 3000); return; }
     var begin = function () {
       snd.calib = { samples: [], endAt: now() + CALIB_MS };
       el.calibrate.disabled = true;
@@ -1445,6 +1603,7 @@
     var txt = micWarnText();
     if (el.micWarn.textContent !== txt) el.micWarn.textContent = txt;
     if (on !== el.micWarn.classList.contains('show')) {
+      document.body.classList.toggle('mic-warn', on);
       el.micWarn.classList.toggle('show', on);
       if (on) el.hint.classList.remove('show');
     }
@@ -1467,7 +1626,10 @@
   function openPanel() {
     panel.open = true;
     el.panel.classList.add('open');
+    document.body.classList.add('panel-open');
     el.panel.scrollTop = 0;
+    // fokus prevezme samotný dialóg, nie tlačidlo – okolo tlačidla by v tme svietil rámik
+    el.panel.focus({ preventScroll: true });
     renderPanel();
     touchPanel();
   }
@@ -1476,6 +1638,8 @@
     panel.open = false;
     setAdvanced(false); // pri ďalšom otvorení zbalené
     el.panel.classList.remove('open');
+    document.body.classList.remove('panel-open');
+    if (document.activeElement && el.panel.contains(document.activeElement)) document.activeElement.blur();
     clearTimeout(panel.timer);
     snd.calibMsg = '';
   }
@@ -1523,6 +1687,7 @@
     renderMicStatus();
     renderListenBtn();
     renderMicWarn();
+    renderNight();
     renderLog();
   }
 
@@ -1598,6 +1763,7 @@
       setLayer(settings.intensity / 100, 300);
     }
     if (hood.playing && !settings.hoodEnabled) hoodStop(HOOD_FADE_END_S, 'vypnutý v nastaveniach');
+    renderTone();
     renderCountdown();
     renderClock();
     renderHood();
@@ -1652,7 +1818,7 @@
     el.fromUp.addEventListener('click', function () { stepTime('listenFrom', 15); });
     el.toDown.addEventListener('click', function () { stepTime('listenTo', -15); });
     el.toUp.addEventListener('click', function () { stepTime('listenTo', 15); });
-    el.testLight.addEventListener('click', function () { closePanel(); requestLight('manual'); });
+    el.testLight.addEventListener('click', function () { closePanel(); requestLight('manual', { test: true }); });
     el.closePanel.addEventListener('click', closePanel);
   }
 
@@ -1850,6 +2016,10 @@
 
   function hoodTick() {
     if (!hood.playing) return;
+    // iOS pri uvoľnení mikrofónu alebo hovore kontext preruší → bez obnovy by digestor len ticho odpočítaval
+    if (hood.ctx && hood.ctx.state !== 'running') {
+      try { hood.ctx.resume().then(noop, noop); } catch (e) { /* nič */ }
+    }
     if (now() >= hood.endsAt) hoodStop(HOOD_FADE_END_S, 'uplynul čas');
     renderHood();
   }
@@ -1923,6 +2093,8 @@
       toast('Stíšenie zrušené', 2000);
     } else if (!micHealthy(now())) {
       startMic();
+    } else if (!soundTesting(now()) && !inWindow(minutesOfDay(now()), settings.listenFrom, settings.listenTo)) {
+      toast('Zvuk rozsvieti od ' + fmtTime(settings.listenFrom) + ' · podrž 1 s = vypnúť', 3000);
     } else {
       toast('Počúvam · podrž 1 s = vypnúť', 2500);
     }
@@ -2052,10 +2224,11 @@
       'minDown', 'minUp', 'minutesVal', 'soundToggle', 'soundToggleVal', 'micStatus', 'levelVal',
       'meterFill', 'meterMark', 'accFill', 'soundHit', 'soundReason', 'unmute', 'diag', 'soundTest', 'countdown', 'clock', 'bigClock', 'micWarn', 'advToggle', 'advanced', 'log', 'hoodBtn', 'hoodSub', 'hoodToggle', 'hoodToggleVal', 'hoodDetails', 'hoodDown', 'hoodUp', 'hoodMinVal', 'soundDetails', 'soundOffNote', 'listenBtn', 'threshold', 'thresholdVal', 'durDown', 'durUp', 'durVal', 'calibrate',
       'fromDown', 'fromUp', 'fromVal', 'toDown', 'toUp', 'toVal', 'lockInfo', 'testLight', 'closePanel',
-      'micStart', 'winNote', 'copyLog', 'version'
+      'micStart', 'winNote', 'lastLight', 'nightTitle', 'nightSummary', 'nightCount', 'nightList', 'copyLog', 'version'
     ].forEach(function (id) { el[id] = $(id); });
 
     loadSettings();
+    loadNights();
     el.version.textContent = 'Verzia ' + APP_VERSION;
     snd.state = settings.soundEnabled ? 'waiting' : 'off';
     document.body.setAttribute('data-light', 'off');
