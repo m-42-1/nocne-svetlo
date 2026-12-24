@@ -236,6 +236,8 @@
   summary::-webkit-details-marker { display: none; }
   summary:after { position: absolute; right: 16px; top: 17px; transform: rotate(135deg); }
   details[open] > summary:after { top: 22px; transform: rotate(-45deg); }
+  /* tipy podľa telefónu, na ktorom appka beží */
+  body.on-android .ios, body:not(.on-android) .android { display: none; }
   details p { margin: 0; padding: 0 12px 12px; font-size: 14px; }
   #micAlert { display: none; margin-top: 12px; padding: 12px; border: 2px solid var(--txt-hi); border-radius: 12px; }
   body.mic-warn #micAlert { display: block; }
@@ -413,7 +415,7 @@
   #parent.alarm { background: #ff5a00; color: #000; }
   #parent.alarm h1, #parent.alarm p, #parent.alarm #pClock, #parent.alarm #pState, #parent.alarm #pWhy { color: #000; }
   #parent.alarm #pState { font-size: 34px; }
-  #parent.alarm #pMute { min-height: 72px; font-size: 20px; }
+  #parent.alarm #pMute { margin-top: 20px; min-height: 72px; font-size: 20px; }
   #parent.alarm #pMore, #parent.alarm #pStop { color: #000; }
   #parent.alarm #pSettings { color: var(--txt); background: #000; padding: 16px; border-radius: 12px; }
   #parent.alarm #pSettings p { color: var(--txt); }
@@ -633,15 +635,24 @@
         <div class="card">
           <details><summary>Aby displej nezhasol</summary>
             <p id="lockInfo">Nastavenia → Displej a jas → Automatické zamknutie → Nikdy.</p>
-            <p>Vypni Režim nízkej spotreby, ten zamyká displej po 30 s.</p></details>
-          <details><summary>Aby nevyskočila biela výzva na mikrofón</summary>
-            <p>Povoľ mikrofón len tejto stránke: v Safari aA → Nastavenia webovej stránky → Mikrofón → Povoliť.</p></details>
-          <details><summary>Aby boli lišty Safari tmavé</summary>
+            <p class="ios">Vypni Režim nízkej spotreby, ten zamyká displej po 30 s.</p>
+            <p class="android">Vypni Šetrič batérie a telefón nechaj na nabíjačke.</p></details>
+          <details><summary>Ako povoliť mikrofón</summary>
+            <p id="micTip"></p>
+            <p class="ios">Povoľ ho len tejto stránke, potom v noci nevyskočí biela výzva.</p>
+            <p class="android">Keď sa Chrome pýta sám, vyber „Povoliť pri návšteve webu“. Pri „Povoliť tentokrát“ sa nabudúce opýta znova.</p></details>
+          <details class="ios"><summary>Aby boli lišty Safari tmavé</summary>
             <p>Zapni v telefóne Tmavý vzhľad: Nastavenia → Displej a jas → Tmavý.</p></details>
-          <details><summary>Aby bežal týždne bez dotyku</summary>
+          <details class="android"><summary>Aby boli lišty Chromu tmavé</summary>
+            <p>Zapni v telefóne Tmavý motív: Nastavenia → Obrazovka a dotyk → Tmavý motív.</p></details>
+          <details class="ios"><summary>Aby bežal týždne bez dotyku</summary>
             <p>Vypni automatické aktualizácie iOS, nechaj stále zapnuté „Nerušiť“ a v Safari otvorenú len túto kartu.</p></details>
-          <details><summary>Aby sem nechodili hovory</summary>
+          <details class="android"><summary>Aby bežal celú noc</summary>
+            <p>Zapni „Nerušiť“ a nechaj Chrome otvorený na tejto karte. Keď prepneš inam, mikrofón sa môže zastaviť.</p></details>
+          <details class="ios"><summary>Aby sem nechodili hovory</summary>
             <p>Na svojom iPhone: Nastavenia → Telefón → Hovory na iných zariadeniach → vypni pre tento telefón. Tu vypni FaceTime.</p></details>
+          <details class="android"><summary>Aby sem nechodili hovory</summary>
+            <p>Zapni Režim v lietadle a potom znova Wi-Fi. Hovor by zvuk prerušil.</p></details>
         </div>
       </div>
       <div>
@@ -698,10 +709,10 @@
       </div>
       <div class="card">
         <button type="button" class="switch" id="pRelay" aria-pressed="false">
-          <span>Sme na cudzej sieti<small id="pRelayVal"></small></span><span class="knob"></span>
+          <span>Aj mimo domácej Wi-Fi<small id="pRelayVal"></small></span><span class="knob"></span>
         </button>
       </div>
-      <p class="small">Zapni na návšteve alebo cez mobilné dáta: zvuk pôjde náhradnou cestou cez Cloudflare a ostáva zašifrovaný. Doma na spoločnej Wi-Fi netreba.</p>
+      <p class="small">Na spoločnej Wi-Fi ide zvuk priamo. Keď sa telefóny nevidia (mobilné dáta, cudzia sieť), pôjde zašifrovaný cez Cloudflare.</p>
       <button type="button" class="wide" id="pTest">Vyskúšať alarm</button>
       <button type="button" class="wide" id="pPush">Vyskúšať upozornenie na telefón</button>
       <p class="small">Upozornenie sa zapína na úvodnej obrazovke vysielačky, najlepšie na druhom telefóne.</p>
@@ -727,7 +738,7 @@
   try { if (window.top !== window.self) return; } catch (e) { return; }
 
   // ---------- Konštanty ----------
-  var APP_VERSION = '3.1';
+  var APP_VERSION = '3.2';
   var STORAGE_KEY = 'nocne-svetlo-v1';
   var SETTINGS_VERSION = 7;
   var COLORS = { orange: '#FF5A00', red: '#FF1000' };
@@ -777,7 +788,14 @@
   var TAP_RETRY_MS = 15 * 60 * 1000;     // „iOS chce ťuk“ po predošlom behu: znova skúsiť sám
   var TAP_RETRY_EVENT_MS = 30 * 1000;    // … pri návrate/otočení najviac raz za 30 s
   var CALIB_DONE_MS = 4000;
-  var SAFARI_ADVICE = 'Otvor stránku priamo v Safari – na iOS 15 mikrofón v appke spustenej z plochy často nefunguje.';
+  // Návody sa líšia podľa prehliadača (názvy položiek podľa slovenského pomocníka Chrome a Androidu).
+  var ANDROID = /Android/i.test(navigator.userAgent || '');
+  var IOS_CHROME = /CriOS/.test(navigator.userAgent || '');
+  var MIC_ADVICE = ANDROID ? 'Otvor stránku priamo v Chrome a skontroluj, či mikrofón nepoužíva iná appka.'
+    : 'Otvor stránku priamo v Safari – na iOS 15 mikrofón v appke spustenej z plochy často nefunguje.';
+  var MIC_ALLOW = ANDROID ? 'Povoľ ho v Chrome: tri bodky vpravo hore → Ovládacie prvky webu → Povolenia → Mikrofón. Ak to nepomôže: Nastavenia telefónu → Aplikácie → Chrome → Povolenia → Mikrofón.'
+    : IOS_CHROME ? 'Povoľ ho pre Chrome: Nastavenia iPhonu → Aplikácie → Chrome → Mikrofón. Potom v Chrome ťukni vľavo v riadku s adresou na ikonu mikrofónu a zapni ho aj tejto stránke.'
+      : 'Povoľ ho v Safari: aA → Nastavenia webovej stránky → Mikrofón → Povoliť (alebo Nastavenia → Safari → Mikrofón).';
 
   var DEFAULTS = {
     color: 'orange',
@@ -1249,18 +1267,32 @@
     return name === 'NotAllowedError' || name === 'SecurityError' || name === 'PermissionDeniedError';
   }
 
+  /** Keď sa mikrofón povolí v ponuke prehliadača, spustí sa sám (iOS 15 to nevie, tam ostáva ťuk). */
+  function watchMicPermission() {
+    if (!navigator.permissions || !navigator.permissions.query) return;
+    try {
+      navigator.permissions.query({ name: 'microphone' }).then(function (p) {
+        snd.perm = p;
+        p.onchange = function () {
+          if (p.state !== 'granted' || !micWanted() || (snd.state !== 'error' && snd.state !== 'needsTap')) return;
+          startMic({ auto: true, reason: 'mikrofón povolený' });
+        };
+      }, noop);
+    } catch (e) { /* nič */ }
+  }
+
   function micErrorText(err) {
     var name = err && err.name ? err.name : '';
     if (isPermError(name)) {
       // Rada „otvor v Safari“ len keď appka beží z plochy; v Safari treba povolenie zmeniť.
-      if (navigator.standalone === true) return 'Prístup k mikrofónu bol zamietnutý. ' + SAFARI_ADVICE + ' Potom povoľ mikrofón.';
-      return 'Prístup k mikrofónu je zamietnutý. Povoľ ho v Safari: aA → Nastavenia webovej stránky → Mikrofón → Povoliť (alebo Nastavenia → Safari → Mikrofón). Potom ťukni na prepínač vpravo dole.';
+      if (navigator.standalone === true) return 'Prístup k mikrofónu bol zamietnutý. ' + MIC_ADVICE + ' Potom povoľ mikrofón.';
+      return 'Prístup k mikrofónu je zamietnutý. ' + MIC_ALLOW;
     }
     if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
-      return 'Mikrofón sa nenašiel. ' + SAFARI_ADVICE;
+      return 'Mikrofón sa nenašiel. ' + MIC_ADVICE;
     }
-    if (name === 'unavailable') return 'Mikrofón nie je dostupný. ' + SAFARI_ADVICE;
-    return 'Mikrofón sa nepodarilo spustiť' + (name ? ' (' + name + ')' : '') + '. ' + SAFARI_ADVICE;
+    if (name === 'unavailable') return 'Mikrofón nie je dostupný. ' + MIC_ADVICE;
+    return 'Mikrofón sa nepodarilo spustiť' + (name ? ' (' + name + ')' : '') + '. ' + MIC_ADVICE;
   }
 
   function setSndState(state, error) {
@@ -1427,9 +1459,9 @@
       }
       releaseStream();
       clearInterval(snd.tick); snd.tick = null;
-      if (opts.auto && perm) {
-        // iOS nedovolil bez ťuknutia → počkať na gesto (ak už mikrofón bežal, dozor to občas skúsi sám)
-        if (!opts.tapRetry) logEvent('iOS chce ťuk na spustenie mikrofónu');
+      if (opts.auto && perm && !(snd.perm && snd.perm.state === 'denied')) {
+        // prehliadač nedovolil bez ťuknutia → počkať na gesto (ak už mikrofón bežal, dozor to občas skúsi sám)
+        if (!opts.tapRetry) logEvent('Prehliadač chce ťuk na spustenie mikrofónu');
         setSndState('needsTap');
         return false;
       }
@@ -1439,7 +1471,7 @@
       var msg = micErrorText(err);
       setSndState('error', msg);
       // automatické obnovy bez toastu – v tmavej izbe by blikal každú minútu; stačí výzva a denník
-      if (!opts.auto) toast(msg, 9000);
+      if (!opts.auto) toast(msg + (perm ? ' Potom ťukni na prepínač vpravo dole.' : ''), 9000);
       return false;
     });
   }
@@ -1822,7 +1854,7 @@
       el.micWarn.classList.toggle('show', on);
       if (on) el.hint.classList.remove('show');
     }
-    if (el.micAlertText) setText(el.micAlertText, snd.state === 'error' ? snd.error : 'Mikrofón nepočúva.');
+    if (el.micAlertText) setText(el.micAlertText, snd.state === 'error' ? snd.error : snd.dead ? micStatusText() : 'Mikrofón nepočúva.');
     // v paneli plochu ťuknúť nejde → tlačidlo (klik = gesto, iOS mikrofón spustí)
     if (el.micStart) el.micStart.style.display = on && panel.open ? 'block' : 'none';
   }
@@ -1974,12 +2006,12 @@
       case 'off': return '';
       case 'waiting': return 'Mikrofón sa spustí po ťuknutí na obrazovku.';
       case 'paused': return 'Mikrofón je počas digestora vypnutý (hlasnejší zvuk), potom sa sám zapne.';
-      case 'needsTap': return 'iOS mikrofón zastavil – ťukni na obrazovku a znova sa spustí.';
+      case 'needsTap': return 'Systém mikrofón zastavil – ťukni na obrazovku a znova sa spustí.';
       case 'starting': return 'Spúšťam mikrofón…';
       case 'error': return snd.error;
       case 'interrupted': return 'Mikrofón je pozastavený – ťukni na obrazovku.';
       case 'running': {
-        if (snd.dead) return 'Mikrofón nedáva signál – ťukni na obrazovku.';
+        if (snd.dead) return 'Mikrofón nedáva signál – ťukni na obrazovku.' + (ANDROID ? ' Ak to nepomôže, potiahni dvakrát zhora a v rýchlych nastaveniach zapni prístup k mikrofónu.' : '');
         if (snd.ctStalled || snd.frozen) return 'Dáta z mikrofónu stoja – obnovujem…';
         if (!settings.soundEnabled) return 'Mikrofón ide len pre vysielačku.';
         return soundTesting(t) ? 'Počúvam – beží test zvuku.' : 'Počúvam.';
@@ -2482,6 +2514,7 @@
   var MON_REPORT_MS = 250;               // hlásenie hlasitosti z detského telefónu
   var MON_REPORT_STALE_MS = 3000;
   var MON_LOUD_DB = -55, MON_MISMATCH_DB = 20; // dieťa hlási hluk, ale sem prichádza o 20 dB menej → tichá stopa
+  var ICE_REUSE_MS = 60 * 60 * 1000;
   var MON_RETRY_MS = [6000, 6000, 10000, 15000, 20000, 30000];
   var LINK_DEAD_MS = 25 * 1000;
   var PARENT_SETTINGS_MS = 2 * 60 * 1000;
@@ -2489,7 +2522,7 @@
   var mon = {
     // k = tajný kľúč (vznikne v telefóne pri dieťati), p = prístupový kód a a = adresa prostredníka.
     // Do telefónu prídu len v odkaze za # (na server sa neposiela); v tomto súbore ani v repozitári nie sú.
-    cfg: { k: '', p: '', a: '', role: '', listening: false, threshold: -50, always: false, boost: 12, relay: 'off', push: false },
+    cfg: { k: '', p: '', a: '', role: '', listening: false, threshold: -50, always: false, boost: 12, relay: 'on', push: false },
     child: false, parent: false,         // čo tento telefón práve robí
     keys: null, me: '', fresh: ''        // fresh: čo priniesol odkaz ('setup' | 'pair')
   };
@@ -2533,7 +2566,7 @@
       c.threshold = num(o.threshold, -50, -65, -25, 1);
       c.always = o.always === true;
       c.boost = o.boost === 0 || o.boost === 24 ? o.boost : 12;
-      c.relay = o.relay === 'on' || o.relay === 'only' ? o.relay : 'off';
+      c.relay = o.relay === 'direct' || o.relay === 'only' ? o.relay : 'on'; // „off“ bolo do verzie 3.1 predvolené, nie voľba
       c.push = o.push === true;
     }
     monReadHash();
@@ -2600,7 +2633,7 @@
 
   // ---------- Vysielačka: linka na prostredníka ----------
   // Jej výpadok nepreruší spojenie, ktoré už beží – slúži len na nájdenie sa a na stráženie rodičovského telefónu.
-  var link = { ws: null, up: false, want: false, tries: 0, timer: null, heardAt: 0, onTurn: null, onKey: null, onPush: null };
+  var link = { ws: null, up: false, want: false, tries: 0, timer: null, heardAt: 0, ice: null, iceAt: 0, iceWait: null, onTurn: null, onKey: null, onPush: null };
 
   function linkOpen() {
     clearTimeout(link.timer);
@@ -2615,6 +2648,7 @@
       if (ws !== link.ws) return;
       if (link.tries) logEvent('Prostredník znova pripojený');
       link.up = true; link.tries = 0; link.heardAt = now();
+      if (mon.child || parRelay()) iceServers(true); // vopred, aby sa pri spájaní nečakalo
       if (mon.parent) parentOnLink();
     };
     ws.onmessage = function (e) {
@@ -2677,12 +2711,17 @@
     }
   }
 
-  /** Náhradná cesta (Cloudflare TURN) pre siete, kde sa telefóny priamo nevidia; zvuk ostáva zašifrovaný. */
+  /**
+   * Náhradná cesta (Cloudflare TURN) pre siete, kde sa telefóny priamo nevidia; zvuk ostáva zašifrovaný.
+   * Prehliadač ju použije, len keď sa priamo spojiť nedá. Prístup platí deň, hodinu sa používa ten istý.
+   */
   function iceServers(relay) {
     if (!relay) return Promise.resolve([]);
-    return new Promise(function (resolve) {
+    if (link.ice && now() - link.iceAt < ICE_REUSE_MS) return Promise.resolve(link.ice);
+    if (link.iceWait) return link.iceWait;
+    var p = link.iceWait = new Promise(function (resolve) {
       var done = function (list) { clearTimeout(timer); link.onTurn = null; resolve(list); };
-      var timer = setTimeout(function () { logEvent('Náhradná cesta neodpovedá'); done([]); }, 4000);
+      var timer = setTimeout(function () { logEvent('Náhradná cesta neodpovedá'); done([]); }, 3000);
       link.onTurn = function (m) {
         if (m.chyba) logEvent('Náhradná cesta: ' + m.chyba);
         done((m.iceServers || []).map(function (s) {
@@ -2690,17 +2729,23 @@
           return Object.assign({}, s, { urls: [].concat(s.urls).filter(function (u) { return !/:53(\?|$)/.test(u); }) });
         }));
       };
-      linkSend({ t: 'turn' });
+      if (!linkSend({ t: 'turn' })) done([]);
     });
+    p.then(function (list) {
+      link.iceWait = null;
+      if (list.length) { link.ice = list; link.iceAt = now(); }
+    });
+    return p;
   }
 
-  function iceGathered(pc, ms) {
+  /** Počká na adresy telefónu; s náhradnou cestou stačí, keď je medzi nimi aj ona. */
+  function iceGathered(pc, relay) {
     return new Promise(function (resolve) {
       if (pc.iceGatheringState === 'complete') { resolve(); return; }
-      var t = setTimeout(resolve, ms);
-      pc.addEventListener('icegatheringstatechange', function () {
-        if (pc.iceGatheringState === 'complete') { clearTimeout(t); resolve(); }
-      });
+      var t = setTimeout(resolve, relay ? 3000 : 1000);
+      var done = function (ms) { clearTimeout(t); t = setTimeout(resolve, ms); };
+      pc.addEventListener('icegatheringstatechange', function () { if (pc.iceGatheringState === 'complete') done(0); });
+      if (relay) pc.addEventListener('icecandidate', function (e) { if (e.candidate && / typ relay/.test(e.candidate.candidate)) done(200); });
     });
   }
 
@@ -2792,7 +2837,7 @@
       return tr.sender.replaceTrack(currentTrack());
     }).then(function () { return pc.createAnswer(); })
       .then(function (a) { return pc.setLocalDescription(a); })
-      .then(function () { return iceGathered(pc, m.relay ? 3000 : 1000); })
+      .then(function () { return iceGathered(pc, m.relay); })
       .then(function () { return linkSeal({ t: 'odpoved', sid: m.sid, sdp: pc.localDescription.sdp }); })
       .then(function () {
         kid.peer = m.ja;
@@ -3075,10 +3120,12 @@
     requestWakeLock();
   }
 
+  function parRelay() { return mon.cfg.relay !== 'direct'; }
+
   function parentConnect(why) {
     if (why) logEvent(why);
     par.tryAt = now();
-    par.nextTryAt = now() + MON_RETRY_MS[Math.min(par.tries++, MON_RETRY_MS.length - 1)] + (mon.cfg.relay === 'off' ? 0 : 4000);
+    par.nextTryAt = now() + MON_RETRY_MS[Math.min(par.tries++, MON_RETRY_MS.length - 1)] + (parRelay() ? 2000 : 0);
     par.wantOffer = true;
     linkSeal({ t: 'hladam' }).catch(noop);
   }
@@ -3101,7 +3148,7 @@
   }
 
   function parentOffer(challenge) {
-    var relay = mon.cfg.relay !== 'off', sid = hex(randomBytes(8)), pc;
+    var relay = parRelay(), sid = hex(randomBytes(8)), pc;
     par.sid = sid;
     return iceServers(relay).then(function (ice) {
       if (!par.on || sid !== par.sid) return null;
@@ -3114,7 +3161,7 @@
       pc.ontrack = function (e) { if (par.pc === pc) parentTrack(e.streams[0] || new MediaStream([e.track])); };
       return pc.createOffer()
         .then(function (o) { return pc.setLocalDescription(o); })
-        .then(function () { return iceGathered(pc, relay ? 3000 : 1000); })
+        .then(function () { return iceGathered(pc, relay); })
         .then(function () {
           if (sid !== par.sid) return null;
           return linkSeal({ t: 'ponuka', ja: mon.me, sid: sid, vyzva: challenge, relay: relay, sdp: pc.localDescription.sdp });
@@ -3323,9 +3370,9 @@
       sub = 'Už ' + (gone < 60 ? gone + ' s' : Math.floor(gone / 60) + ' min') + '. ' + (!link.up ? 'Tento telefón nemá internet.'
         : !par.childOnline ? 'Detský telefón sa neozýva.'
           : par.report && t - par.reportAt < MON_REPORT_STALE_MS ? 'Problém: ' + parentProblem() + '.'
-            : c.relay === 'off' ? 'Detský telefón je online, ale telefóny sa nevidia. Ste na rovnakej Wi-Fi? Ak nie, zapni v nastaveniach „Sme na cudzej sieti“.'
-              : 'Detský telefón je online, spájam znova.');
-    } else if (live) { head = par.open ? 'Počúvaš izbu' : 'V izbe je ticho'; sub = par.direct ? 'Zvuk ide stále, bez prahu.' : ''; }
+            : !parRelay() ? 'Detský telefón je online, ale telefóny sa nevidia. Pripoj ich na rovnakú Wi-Fi alebo zapni v nastaveniach „Aj mimo domácej Wi-Fi“.'
+              : 'Detský telefón je online, spájam znova. Ak to trvá, pripoj oba telefóny na rovnakú Wi-Fi.');
+    } else if (live) { head = par.open ? 'Počúvaš izbu' : 'V izbe je ticho'; sub = par.direct ? 'Zvuk ide stále, bez prahu.' : par.path === 'cez Cloudflare' ? 'Zvuk ide cez internet, zašifrovaný.' : ''; }
     else { head = 'Spájam…'; sub = 'Ak sa to nepodarí, o ' + Math.max(0, Math.round(MON_LIMIT_MS / 1000) - gone) + ' s zaznie alarm.'; }
     if (el.pState.textContent !== head) el.pState.textContent = head;
     if (el.pWhy.textContent !== sub) el.pWhy.textContent = sub;
@@ -3351,8 +3398,8 @@
     el.pThrVal.textContent = fmtDb(c.threshold);
     el.pAlways.setAttribute('aria-pressed', String(c.always));
     el.pAlwaysVal.textContent = c.always ? 'zapnuté' : 'vypnuté';
-    el.pRelay.setAttribute('aria-pressed', String(c.relay !== 'off'));
-    el.pRelayVal.textContent = c.relay === 'off' ? 'vypnuté' : 'zapnuté';
+    el.pRelay.setAttribute('aria-pressed', String(parRelay()));
+    el.pRelayVal.textContent = parRelay() ? 'zapnuté' : 'vypnuté';
     [0, 12, 24].forEach(function (b) { el['pBoost' + b].setAttribute('aria-pressed', String(c.boost === b)); });
   }
 
@@ -3376,7 +3423,7 @@
     // výzva na povolenie musí prísť priamo z ťuku
     var allowed = turnOn ? Promise.resolve(Notification.requestPermission()) : Promise.resolve('granted');
     allowed.then(function (p) {
-      if (p !== 'granted') throw new Error('upozornenia nie sú povolené');
+      if (p !== 'granted') throw new Error('upozornenia nie sú povolené.' + (ANDROID ? ' V Chrome: tri bodky → Ovládacie prvky webu → Povolenia → Upozornenia.' : ''));
       return navigator.serviceWorker.ready;
     }).then(function (r) {
       reg = r;
@@ -3398,7 +3445,7 @@
       if (turnOn) linkSend({ t: 'skuska', tema: mon.keys.topic }); // hneď vidno, či naozaj príde
     }).catch(function (e) {
       logEvent('Upozornenia: ' + errText(e));
-      toast('Nepodarilo sa: ' + e.message, 5000);
+      toast('Nepodarilo sa: ' + e.message, 8000);
     }).then(function () {
       el.pPushOn.disabled = false;
       renderPush();
@@ -3412,7 +3459,8 @@
     el.pPushOn.setAttribute('aria-pressed', String(mon.cfg.push));
     el.pPushVal.textContent = mon.cfg.push ? 'zapnuté' : 'vypnuté';
     el.pPushNote.textContent = ok ? 'Zapni to hlavne na druhom telefóne: ten, čo sa vybil, už neupozorní. Appka tam nemusí byť otvorená.'
-      : 'Upozornenia na iPhone idú len z appky na ploche: Zdieľať → Pridať na plochu, v nej podrž obrazovku a vo Vysielačke vlož párovací odkaz.';
+      : ANDROID ? 'Tento prehliadač upozornenia nepodporuje. Otvor párovací odkaz v Chrome.'
+        : 'Upozornenia na iPhone idú len z appky na ploche: Zdieľať → Pridať na plochu, v nej podrž obrazovku a vo Vysielačke vlož párovací odkaz.';
   }
 
   function parentChanged() {
@@ -3438,7 +3486,7 @@
     on('pAlways', function () { c.always = !c.always; parentChanged(); });
     [0, 12, 24].forEach(function (b) { on('pBoost' + b, function () { c.boost = b; parentChanged(); }); });
     on('pRelay', function () {
-      c.relay = c.relay === 'off' ? 'on' : 'off';
+      c.relay = parRelay() ? 'direct' : 'on';
       parentChanged();
       if (par.on && !par.replaced) { par.tries = 0; parentConnect('Mením cestu zvuku'); }
     });
@@ -3672,7 +3720,7 @@
       'meterFill', 'meterMark', 'accFill', 'soundHit', 'soundReason', 'unmute', 'diag', 'soundTest', 'countdown', 'clock', 'bigClock', 'micWarn', 'log', 'hoodBtn', 'hoodSub', 'hoodToggle', 'hoodToggleVal', 'hoodDetails', 'hoodDown', 'hoodUp', 'hoodMinVal', 'soundDetails', 'soundTime', 'soundOffNote', 'listenBtn', 'threshold', 'thresholdVal', 'durDown', 'durUp', 'durVal', 'calibrate',
       'fromDown', 'fromUp', 'fromVal', 'toDown', 'toUp', 'toVal', 'lockInfo', 'testLight', 'closePanel',
       'micStart', 'winNote', 'lastLight', 'nightTitle', 'nightSummary', 'nightCount', 'nightList', 'copyLog', 'version',
-      'panelBack', 'panelTitle', 'menu', 'micAlertText', 'mSound', 'mLight', 'mMon', 'mHood', 'mNight', 'mHelp',
+      'panelBack', 'panelTitle', 'menu', 'micAlertText', 'micTip', 'mSound', 'mLight', 'mMon', 'mHood', 'mNight', 'mHelp',
       'pgSound', 'pgLight', 'pgMon', 'pgHood', 'pgNight', 'pgHelp', 'monBadge', 'monToggle', 'monToggleVal', 'monNote', 'monDetails', 'monPair', 'monQrBox', 'monQr', 'monCopy', 'monReset', 'monPaste', 'monListen',
       'parent', 'pIdle', 'pIdleTitle', 'pIdleNote', 'pStart', 'pPushOn', 'pPushVal', 'pPushNote', 'pCopyLink', 'pLock', 'pToChild', 'pToLight', 'pRun', 'pClock', 'pState', 'pWhy', 'pFill', 'pMark', 'pWarn',
       'pMute', 'pMore', 'pSettings', 'pThr', 'pThrVal', 'pAlways', 'pAlwaysVal', 'pBoost0', 'pBoost12', 'pBoost24', 'pRelay', 'pRelayVal',
@@ -3683,13 +3731,14 @@
     loadNights();
     monLoad();
     el.version.textContent = 'Verzia ' + APP_VERSION;
-    el.mHelp.textContent = 'Verzia ' + APP_VERSION + ' · tipy pre iPhone';
+    el.mHelp.textContent = 'Verzia ' + APP_VERSION + ' · tipy pre telefón';
     snd.state = micWanted() ? 'waiting' : 'off';
     document.body.setAttribute('data-light', 'off');
     el.light.style.background = COLORS[settings.color];
-    if ('wakeLock' in navigator) {
-      el.lockInfo.textContent = 'Displej drží zapnutý sama appka. Pre istotu: Nastavenia → Displej a jas → Automatické zamknutie → Nikdy.';
-    }
+    document.body.classList.toggle('on-android', ANDROID);
+    el.micTip.textContent = MIC_ALLOW;
+    if (ANDROID) el.lockInfo.textContent = 'Displej drží zapnutý sama appka. Pre istotu: Nastavenia → Obrazovka a dotyk → Časový limit obrazovky → najdlhší.';
+    else if ('wakeLock' in navigator) el.lockInfo.textContent = 'Displej drží zapnutý sama appka. Pre istotu: Nastavenia → Displej a jas → Automatické zamknutie → Nikdy.';
     bindStage();
     bindPanel();
     renderPanel();
@@ -3711,7 +3760,8 @@
     hoodPreload();
     renderHood();
 
-    // Mikrofón skúsiť spustiť hneď; ak iOS chce ťuk, ukáže sa výzva.
+    watchMicPermission();
+    // Mikrofón skúsiť spustiť hneď; ak prehliadač chce ťuk, ukáže sa výzva.
     if (micWanted()) startMic({ auto: true, reason: 'pri načítaní' });
     if (mon.child) childStart();
     renderMonitor();
@@ -3725,7 +3775,7 @@
     try {
       var nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
       var type = nav ? nav.type : ['navigate', 'reload', 'back_forward'][performance.navigation.type];
-      return { navigate: 'otvorenie', reload: 'obnovenie / iOS kartu znova načítal', back_forward: 'návrat' }[type] || String(type);
+      return { navigate: 'otvorenie', reload: 'obnovenie / prehliadač kartu znova načítal', back_forward: 'návrat' }[type] || String(type);
     } catch (e) { return '?'; }
   }
 
