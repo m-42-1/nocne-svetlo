@@ -738,7 +738,7 @@
   try { if (window.top !== window.self) return; } catch (e) { return; }
 
   // ---------- Konštanty ----------
-  var APP_VERSION = '3.2';
+  var APP_VERSION = '3.2.1';
   var STORAGE_KEY = 'nocne-svetlo-v1';
   var SETTINGS_VERSION = 7;
   var COLORS = { orange: '#FF5A00', red: '#FF1000' };
@@ -1225,6 +1225,14 @@
 
   function audioCtxCtor() { return window.AudioContext || window.webkitAudioContext || null; }
 
+  /**
+   * Safari: režim zvuku. „playback“ (telefón rodiča) hrá aj so stíšeným zvonením, ale mikrofón v ňom Safari odmieta –
+   * a pamätá si ho aj po znovunačítaní stránky. Pred mikrofónom ho preto treba vždy vrátiť na „auto“.
+   */
+  function audioMode(type) {
+    if (navigator.audioSession) { try { navigator.audioSession.type = type; } catch (e) { /* nič */ } }
+  }
+
   /** Volať synchrónne v obsluhe gesta – vytvorí a/alebo obnoví AudioContext. */
   function ensureCtx() {
     var AC = audioCtxCtor();
@@ -1382,6 +1390,7 @@
       snd.ctx = null;
       try { if (oldCtx.close) oldCtx.close().then(noop, noop); } catch (e) { /* nič */ }
     }
+    audioMode('auto');
     var ctx = ensureCtx();
     var md = navigator.mediaDevices;
     if (!ctx || !md || typeof md.getUserMedia !== 'function') {
@@ -2995,7 +3004,7 @@
 
   /** Volať v geste: iOS dovolí zvuk. Prehrávaný súbor hrá aj pri stíšenom prepínači zvonenia. */
   function parentAudio() {
-    if (navigator.audioSession) { try { navigator.audioSession.type = 'playback'; } catch (e) { /* nič */ } }
+    audioMode('playback');
     var c = par.ctx = new (audioCtxCtor())();
     c.resume().then(noop, noop);
     var b = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), d = b.getChannelData(0), i;
