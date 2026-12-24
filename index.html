@@ -773,7 +773,7 @@
   try { if (window.top !== window.self) return; } catch (e) { return; }
 
   // ---------- Konštanty ----------
-  var APP_VERSION = '3.3';
+  var APP_VERSION = '3.3.1';
   var STORAGE_KEY = 'nocne-svetlo-v1';
   var SETTINGS_VERSION = 7;
   var COLORS = { orange: '#FF5A00', red: '#FF1000' };
@@ -2561,6 +2561,7 @@
   var MON_LOUD_DB = -55, MON_MISMATCH_DB = 20; // dieťa hlási hluk, ale sem prichádza o 20 dB menej → tichá stopa
   var ICE_REUSE_MS = 60 * 60 * 1000;
   var MON_RETRY_MS = [6000, 6000, 10000, 15000, 20000, 30000];
+  var MON_DECODED_MIN = 1e-8;            // −80 dB; tichá stopa dá po dekódovaní najviac zaokrúhľovací šum okolo −90 dB
   var LINK_DEAD_MS = 25 * 1000;
   var PARENT_SETTINGS_MS = 2 * 60 * 1000;
   var SWAP_SURE_MS = 5000;               // druhé ťuknutie na „Vymeniť“
@@ -2839,7 +2840,7 @@
   }
 
   // ---------- Vysielačka: telefón pri dieťati ----------
-  var kid = { pc: null, ch: null, sender: null, peer: '', peerType: '', parents: 0, others: 0, sid: '', late: [], challenge: '', gen: 0, sum: 0, n: 0,
+  var kid = { pc: null, ch: null, sender: null, peer: '', peerType: '', parents: 0, others: 0, sid: '', late: [], challenge: '', gen: 0, sum: 0, n: 0, signal: false, ok: false,
     db: -100, liveAt: 0, wasHeard: false, repairAt: 0, ticks: 0, timer: null };
 
   function childStart() {
@@ -2865,11 +2866,15 @@
   /** Každý nový mikrofón (aj nočný čerstvý štart) hneď prejde do prenosu – inak by „dobrým“ spojením išlo ticho. */
   function childTrack() {
     kid.gen++;
-    kid.sum = 0; kid.n = 0;
+    kid.sum = 0; kid.n = 0; kid.signal = false;
     return kid.sender ? kid.sender.replaceTrack(currentTrack()).catch(function (e) { logEvent('Výmena zvuku zlyhala: ' + errText(e)); }) : Promise.resolve();
   }
 
-  function childLevel(db) { kid.sum += db > -100 ? Math.pow(10, db / 10) : 0; kid.n++; }
+  /** signal = tento mikrofón už dal skutočný zvuk. Bez neho nie je v poriadku, aj keď „beží“ – inak by séria hluchých reštartov alarm odkladala. */
+  function childLevel(db) {
+    if (db > -100) { kid.sum += Math.pow(10, db / 10); kid.signal = true; }
+    kid.n++;
+  }
 
   function childHeard() {
     var s = kid.pc ? kid.pc.iceConnectionState : '';
@@ -2879,7 +2884,8 @@
   function childTick() {
     var t = now();
     if (kid.n) kid.db = powToDb(kid.sum / kid.n);
-    chSend(kid.ch, { t: 'stav', ok: micHealthy(t) && kid.n > 0, gen: kid.gen, db: kid.db });
+    kid.ok = micHealthy(t) && kid.n > 0 && kid.signal;
+    chSend(kid.ch, { t: 'stav', ok: kid.ok, gen: kid.gen, db: kid.db });
     kid.sum = 0; kid.n = 0;
     if (++kid.ticks % 20 === 0) { linkSend('zije'); linkCheck(); }
     if (kid.ticks % 4 === 0) {
@@ -3046,7 +3052,7 @@
           : (heard ? 'Rodič práve počúva' + (kid.peerType ? ' (' + kid.peerType + ').' : '.') : 'Teraz nikto nepočúva.')
             + (!heard && kid.parents > 0 ? ' Druhý telefón je pripojený, ťukni na ňom na Začať počúvať.' : '')
             + (kid.others > 0 ? ' Pri dieťati je nastavený aj iný telefón, rodič počuje ten, ktorý si vybral neskôr.' : '')
-            + (link.up ? '' : ' Prostredník nie je pripojený, nový telefón sa zatiaľ nepripojí.');
+            + (link.up || !link.tries ? '' : ' Prostredník nie je pripojený, nový telefón sa zatiaľ nepripojí.'); // nie pri prvom spájaní, tlačidlá by poskočili pod prstom
   }
 
   function bindMonitor() {
@@ -3147,7 +3153,7 @@
   var par = {
     on: false, ctx: null, siren: null, gate: null, boost: null, src: null, an: null, buf: null, direct: false,
     pc: null, ch: null, sid: '', childRun: '', childOnline: false, replaced: false, watching: false,
-    kid: null, olderAt: 0, note: '', beat: 0, late: [], kinds: '', report: null, reportAt: 0, reports: [], heard: [], stats: [], gen: 0, zeroAt: 0, mismatchAt: 0, repairAt: 0, path: '',
+    kid: null, olderAt: 0, note: '', beat: 0, late: [], kinds: '', report: null, reportAt: 0, reports: [], heard: [], stats: [], power: 0, gen: 0, zeroAt: 0, mismatchAt: 0, repairAt: 0, path: '',
     ct: 0, ctAt: 0, tickAt: 0, liveAt: 0, liveSince: 0, alarm: false, alarmAt: 0, mutedUntil: 0, testUntil: 0,
     wantOffer: false, tries: 0, nextTryAt: 0, tryAt: 0, openUntil: 0, open: false, checks: [], timers: [], idleTimer: null, url: ''
   };
@@ -3486,21 +3492,23 @@
   function parentJudge(v) {
     var t = now(), r = par.report, h = par.stats;
     var mic = !!r && r.ok && t - par.reportAt < MON_REPORT_STALE_MS;
-    var there = recentMean(par.reports, t), here = recentMean(par.heard, t), flowing = false, energy = 0;
+    var there = recentMean(par.reports, t), here = recentMean(par.heard, t), flowing = false, power = 0;
     if (v) {
       h.push(v);
       while (h.length > 2 && t - h[1].t >= MON_WINDOW_MS) h.shift();
       var dn = v.samples - h[0].samples;
       flowing = h.length > 1 && v.packets > h[0].packets && !(dn > 0 && (v.concealed - h[0].concealed) / dn >= 0.5);
-      energy = v.energy - h[0].energy;
+      if (h.length > 1) power = (v.energy - h[0].energy) * 1000 / (v.t - h[0].t); // hlasitosť, ktorú nameral dekodér
     }
-    var signal = par.direct ? energy > 0 : here > 1e-10; // doznievanie dekodéra pod −100 dB nie je zvuk
-    if (!par.direct && flowing && mic && !signal && par.ctx.state === 'running') {
+    if (par.direct) here = power;
+    var signal = here > (par.direct ? MON_DECODED_MIN : 1e-10); // doznievanie dekodéra nie je zvuk
+    // dekodér zvuk má, ale Web Audio nie; keď je ticho v samotnej stope, priame prehrávanie by ho len zakrylo
+    if (!par.direct && flowing && mic && !signal && power > MON_DECODED_MIN && par.ctx.state === 'running') {
       if (!par.zeroAt) par.zeroAt = t;
       else if (t - par.zeroAt > 3000) parentDirect('Web Audio nedostáva zvuk');
     } else par.zeroAt = 0;
 
-    var match = par.direct || !signal || powToDb(there) < MON_LOUD_DB || powToDb(here) > powToDb(there) - MON_MISMATCH_DB;
+    var match = !signal || powToDb(there) < MON_LOUD_DB || powToDb(here) > powToDb(there) - MON_MISMATCH_DB;
     if (match) par.mismatchAt = 0;
     else if (!par.mismatchAt) par.mismatchAt = t;
     // zvuk prichádza s malým oneskorením → nesúlad platí, až keď trvá
@@ -3514,6 +3522,7 @@
     if (par.ctx.currentTime !== par.ct) { par.ct = par.ctx.currentTime; par.ctAt = t; }
     var plays = par.ctx.state === 'running' && t - par.ctAt < 2000 && !el.alarmAudio.paused && (!par.direct || !el.roomAudio.paused);
     par.checks = [['mikrofón pri dieťati nejde', mic], ['neprichádza zvuk', flowing && signal], ['prichádza len ticho', match], ['tento telefón neprehráva', plays]];
+    par.power = power;
     return mic && flowing && signal && match && plays;
   }
 
@@ -4048,9 +4057,9 @@
         hood: { playing: hood.playing, synth: hood.synth, endsAt: hood.endsAt, quietUntil: hood.quietUntil },
         settings: Object.assign({}, settings),
         monitor: {
-          child: mon.child, parent: mon.parent, link: link.up, heard: childHeard(), gen: kid.gen,
+          child: mon.child, parent: mon.parent, link: link.up, heard: childHeard(), gen: kid.gen, ok: kid.ok,
           on: par.on, live: par.liveSince > 0, sinceLive: par.on ? now() - par.liveAt : 0, alarm: par.alarm, open: par.open,
-          direct: par.direct, replaced: par.replaced, path: par.path, siren: par.siren ? par.siren.gain.value : 0,
+          direct: par.direct, replaced: par.replaced, path: par.path, power: par.power, siren: par.siren ? par.siren.gain.value : 0,
           alarmPos: el.alarmAudio.currentTime
         }
       };
