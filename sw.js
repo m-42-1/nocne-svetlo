@@ -58,6 +58,22 @@ self.addEventListener('fetch', function (e) {
   }
 });
 
+/* Vysielačka: upozornenie od prostredníka, že rodičovský telefón prestal počúvať. Príde len na telefón, kde si ho zapol. */
+self.addEventListener('push', function (e) {
+  e.waitUntil(self.registration.showNotification('Vysielačka nepočúva!', {
+    body: 'Skontroluj telefón, ktorý počúva, aj dieťa. Ak si práve skúšal upozornenie, funguje.',
+    tag: 'vysielacka', renotify: true, requireInteraction: true, vibrate: [500, 200, 500, 200, 500]
+  }));
+});
+
+self.addEventListener('notificationclick', function (e) {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) {
+    var own = list.filter(function (c) { return isAppPage(new URL(c.url)); })[0];
+    return own ? own.focus() : self.clients.openWindow(PAGE);
+  }));
+});
+
 function isHtml(res) {
   return (res.headers.get('content-type') || '').indexOf('text/html') === 0;
 }
