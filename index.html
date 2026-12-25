@@ -2,7 +2,7 @@
 <html lang="sk">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; media-src blob:; worker-src 'self'; connect-src 'self' wss://*.workers.dev; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; media-src blob:; worker-src 'self'; child-src 'self'; connect-src 'self' wss://*.workers.dev; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -400,7 +400,24 @@
     #monBadgeDot { display: none; }
     #monBadgeWho { display: block; padding-left: 1.2em; }
   }
+  /* Pozvánka a jej naskenovanie: jedna obrazovka nad svetlom, nastaveniami aj rodičom. */
+  #pair {
+    position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 25;
+    background: #000; color: var(--txt); overflow-y: auto; -webkit-overflow-scrolling: touch;
+    padding: 0 16px 24px;
+    padding: 0 max(16px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  }
+  #pair:focus { outline: none; }
+  #pair[hidden], #pair [hidden] { display: none; }
   #monQr { display: block; width: 280px; height: 280px; margin: 12px auto; border-radius: 12px; }
+  #scanView { position: relative; width: 280px; height: 280px; margin: 12px auto; border-radius: 12px; overflow: hidden; background: #0d0400; border: 1px solid var(--line); }
+  #scanVideo { display: block; width: 100%; height: 100%; object-fit: cover; opacity: .75; }
+  #scanNote { min-height: 44px; text-align: center; }
+  @media (max-height: 400px) { #monQr, #scanView { width: 244px; height: 244px; margin: 0 auto; } }
+  #monScan.main { min-height: 56px; background: #7a2e00; color: #ffb000; font-weight: 600; }
+  .steps { margin: 0; padding: 12px 12px 12px 34px; }
+  .steps li + li { margin-top: 8px; }
+  .steps b { color: var(--txt-hi); font-weight: 600; }
 
   #parent {
     position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 20;
@@ -442,7 +459,7 @@
   #parent.alarm #pSettings { color: var(--txt); background: #000; padding: 16px; border-radius: 12px; }
   #parent.alarm #pSettings p { color: var(--txt); }
   #parent #pSettings p { margin: 0 0 12px; }
-  body.parent-on #toast { z-index: 30; color: var(--txt-hi); }
+  body.parent-on #toast, body.pair-open #toast { z-index: 30; color: var(--txt-hi); }
 </style>
 </head>
 <body>
@@ -603,7 +620,14 @@
   <div class="page" id="pgMon" hidden>
     <div class="cols">
       <div>
-        <div class="card" role="group" aria-labelledby="roleTitle">
+        <div class="card" id="monSteps">
+          <div class="item">Tento telefón ešte nie je spárovaný</div>
+          <ol class="steps">
+            <li>Na telefóne, ktorý už vysielačku má, ťukni na <b>Pozvať ďalší telefón</b>. Nájdeš ho v nastaveniach pod Vysielačkou, u rodiča dole na obrazovke.</li>
+            <li>Tu ťukni na <b>Naskenovať pozvánku</b> a namier na jeho displej.</li>
+          </ol>
+        </div>
+        <div class="card" id="monRoles" role="group" aria-labelledby="roleTitle">
           <div class="item" id="roleTitle">Kde je tento telefón?</div>
           <button type="button" class="role" id="roleChild" aria-pressed="false">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 5c0-1.8 1-2.8 2.6-2.6M9 12v.1M15 12v.1M9.2 16a3.6 3.6 0 0 0 5.6 0"/></svg>
@@ -622,16 +646,11 @@
       </div>
       <div>
         <button type="button" class="wide" id="monSwap"></button>
-        <div id="monDetails">
-          <button type="button" class="wide" id="monPair">Spárovať druhý telefón</button>
-          <div id="monQrBox" hidden>
-            <canvas id="monQr" width="560" height="560" role="img" aria-label="Párovací QR kód"></canvas>
-            <p class="small">Odfoť kód fotoaparátom druhého telefónu a otvor odkaz. Stačí raz. Kto má tento kód, môže počúvať.</p>
-            <button type="button" class="wide" id="monCopy">Kopírovať odkaz</button>
-            <button type="button" class="wide" id="monReset">Zrušiť všetky párovania</button>
-          </div>
-        </div>
+        <button type="button" class="wide" id="monPair">Pozvať ďalší telefón</button>
+        <button type="button" class="wide" id="monScan">Naskenovať pozvánku</button>
         <button type="button" class="wide" id="monPaste">Vložiť odkaz zo schránky</button>
+        <p class="small" id="monHomeNote">Appka na ploche si vysielačku pamätá oddelene od Safari. Ak si ju na tomto telefóne nastavil v Safari, skopíruj tam odkaz pozvánky a tu ho vlož.</p>
+        <p class="small" id="monFirstNote">Ak vysielačku ešte nemá žiadny telefón, naskenuj tu nastavovací kód.</p>
       </div>
     </div>
   </div>
@@ -711,7 +730,8 @@
       <span>Upozorniť tento telefón, keď vysielačka prestane počúvať<small id="pPushVal"></small></span><span class="knob"></span>
     </button>
     <p class="small" id="pPushNote"></p>
-    <button type="button" class="wide" id="pCopyLink">Kopírovať párovací odkaz</button>
+    <button type="button" class="wide" id="pInvite">Pozvať ďalší telefón</button>
+    <button type="button" class="wide" id="pScan">Naskenovať pozvánku</button>
     <button type="button" class="wide" id="pToLight">Vypnúť vysielačku, iba nočné svetlo</button>
   </div>
   <div id="pRun" hidden>
@@ -762,6 +782,37 @@
     <button type="button" id="pStop">Ukončiť počúvanie</button>
   </div>
 </div>
+
+<div id="pair" hidden role="dialog" aria-modal="true" aria-labelledby="pairTitle" tabindex="-1">
+  <div class="phead">
+    <h1 id="pairTitle"></h1>
+    <button type="button" id="pairClose">Zavrieť</button>
+  </div>
+  <div class="cols" id="inviteBox">
+    <div><canvas id="monQr" width="560" height="560" role="img" aria-label="QR kód pozvánky"></canvas></div>
+    <div>
+      <div class="card">
+        <ol class="steps">
+          <li>Na druhom telefóne otvor túto appku, aj z ikony na ploche.</li>
+          <li>Podrž obrazovku a ťukni na <b>Vysielačka</b>.</li>
+          <li>Ťukni na <b>Naskenovať pozvánku</b> a namier na tento kód.</li>
+        </ol>
+      </div>
+      <p class="small">Stačí raz. Kto má túto pozvánku, môže počúvať.</p>
+      <button type="button" class="wide" id="monCopy">Kopírovať odkaz pozvánky</button>
+      <button type="button" class="wide" id="monReset">Zrušiť všetky párovania</button>
+    </div>
+  </div>
+  <div class="cols" id="scanBox">
+    <div><div id="scanView"><video id="scanVideo" playsinline muted></video></div></div>
+    <div>
+      <p id="scanNote" role="status"></p>
+      <button type="button" class="wide" id="scanPhoto">Vybrať fotku kódu</button>
+      <input type="file" id="scanFile" accept="image/*" hidden>
+      <p class="small">Obraz ostáva v telefóne, nikam sa neposiela ani neukladá.</p>
+    </div>
+  </div>
+</div>
 <audio id="roomAudio" playsinline></audio>
 <audio id="alarmAudio" loop playsinline></audio>
 
@@ -773,7 +824,7 @@
   try { if (window.top !== window.self) return; } catch (e) { return; }
 
   // ---------- Konštanty ----------
-  var APP_VERSION = '3.3.1';
+  var APP_VERSION = '3.4';
   var STORAGE_KEY = 'nocne-svetlo-v1';
   var SETTINGS_VERSION = 7;
   var COLORS = { orange: '#FF5A00', red: '#FF1000' };
@@ -1815,6 +1866,7 @@
   function superviseMic(urgent) {
     if (!micWanted() || document.visibilityState === 'hidden') return;
     if (snd.state === 'paused') return; // počas digestora je mikrofón zámerne uvoľnený
+    if (scan.stream) return; // iOS drží naraz jedno nahrávanie: obnova mikrofónu by zastavila fotoaparát pri skenovaní
     var t = now();
     if (micHealthy(t)) {
       if (snd.unhealthySince) { snd.unhealthySince = 0; renderMicWarn(); }
@@ -1927,7 +1979,6 @@
 
   function closePanel() {
     panel.open = false;
-    showPairing(false);
     el.panel.classList.remove('open');
     document.body.classList.remove('panel-open');
     if (document.activeElement && el.panel.contains(document.activeElement)) document.activeElement.blur();
@@ -1941,7 +1992,6 @@
     el.menu.hidden = !!id;
     el.panelBack.hidden = !id;
     PAGES.forEach(function (p) { el[p].hidden = p !== id; });
-    showPairing(false);
     renderPanel();
     el.panelTitle.textContent = id ? el.menu.querySelector('[data-page="' + id + '"] b').textContent : 'Nastavenia';
     el.panel.scrollTop = 0;
@@ -1960,7 +2010,7 @@
         : s.listenFrom === s.listenTo ? 'Počúva celý deň'
           : 'Počúva ' + fmtTime(s.listenFrom) + ' – ' + fmtTime(s.listenTo));
     setText(el.mLight, s.minutes + ' min · ' + (s.color === 'red' ? 'červené' : 'oranžové') + ' · ' + s.intensity + ' %');
-    setText(el.mMon, !monSupported() ? 'Tento prehliadač ju nepodporuje' : !monReady() ? 'Nenastavená'
+    setText(el.mMon, !monSupported() ? 'Tento prehliadač ju nepodporuje' : !monReady() ? 'Nespárovaná'
       : !mon.child ? 'Vypnutá' : 'Pri dieťati · ' + (childHeard() ? 'rodič počúva' : 'nikto nepočúva'));
     setText(el.mHood, s.hoodEnabled ? 'Tlačidlo hrá ' + s.hoodMinutes + ' min' : 'Vypnutý');
   }
@@ -2132,6 +2182,7 @@
     bindListenBtn();
     bindHood();
     bindMonitor();
+    bindPair();
     el.panelBack.addEventListener('click', function () { showPage(''); });
     Array.prototype.forEach.call(el.menu.children, function (tile) {
       tile.addEventListener('click', function () { showPage(tile.getAttribute('data-page')); });
@@ -2553,6 +2604,7 @@
   var MON_SILENCE_S = 20;                // záložný alarm: ticho pred sirénou v prehrávanom súbore
   var MON_SIREN_S = 60;
   var MON_HOLD_MS = 10 * 1000;           // zvuk nad prahom dobieha
+  var MON_FADE_MS = 3 * 1000;            // koniec dobehu sa plynulo stíši
   var MON_MUTE_MS = 2 * 60 * 1000;
   var MON_TICK_MS = 500;
   var MON_WINDOW_MS = 2000;              // z akého úseku sa posudzuje živý zvuk
@@ -2564,6 +2616,7 @@
   var MON_DECODED_MIN = 1e-8;            // −80 dB; tichá stopa dá po dekódovaní najviac zaokrúhľovací šum okolo −90 dB
   var LINK_DEAD_MS = 25 * 1000;
   var PARENT_SETTINGS_MS = 2 * 60 * 1000;
+  var PAIR_OPEN_MS = 5 * 60 * 1000;      // ako dlho ostane otvorená pozvánka alebo skenovanie
   var SWAP_SURE_MS = 5000;               // druhé ťuknutie na „Vymeniť“
   var SWAP_WAIT_MS = 6000;               // dokedy čakať, že sa druhý telefón ozve
 
@@ -2573,7 +2626,7 @@
     // id = tento telefón, since = kedy mu niekto naposledy vybral úlohu, note = čo povedať po znovunačítaní
     cfg: { k: '', p: '', a: '', id: '', role: '', since: 0, note: '', listening: false, threshold: -50, always: false, boost: 12, relay: 'on', push: false },
     child: false, parent: false,         // čo tento telefón práve robí
-    keys: null, me: '', fresh: ''        // fresh: čo priniesol odkaz ('setup' | 'pair')
+    keys: null, me: '', fresh: ''        // fresh: čo priniesol odkaz ('setup' | 'pair' | 'ask' | 'same')
   };
 
   function micWanted() { return !mon.parent && (settings.soundEnabled || mon.child); }
@@ -2627,7 +2680,7 @@
     mon.parent = c.role === 'parent';
   }
 
-  /** Nastavovací odkaz (#p, a) alebo párovací odkaz (#k, p, a). Tajomstvo hneď zmizne z adresy. */
+  /** Nastavovací odkaz (#p, a) alebo pozvánka (#k, p, a). Tajomstvo hneď zmizne z adresy. */
   function monReadHash() {
     var h = location.hash.replace(/^#/, ''), got = {}, c = mon.cfg;
     if (!h) return;
@@ -2636,8 +2689,11 @@
     c.p = got.p; c.a = got.a;
     mon.fresh = 'setup';
     if (/^[\w-]{43}$/.test(got.k || '')) {
-      // vlastný kód naskenovaný telefónom pri dieťati ho nesmie prepnúť na rodiča
-      if (!(c.role === 'child' && c.k === got.k)) { c.role = 'parent'; c.since = Date.now(); mon.fresh = 'pair'; c.listening = false; }
+      // Pozvánka z telefónu pri dieťati robí z nového rodiča; z iného (r=1) sa nový opýta. Už spárovaný telefón si úlohu nechá.
+      if (c.k !== got.k || !c.role) {
+        c.role = got.r ? '' : 'parent'; c.since = Date.now(); c.listening = false;
+        mon.fresh = got.r ? 'ask' : 'pair';
+      } else mon.fresh = 'same';
       if (c.k !== got.k) c.push = false; // nová izba, odber upozornení treba zapnúť znova
       c.k = got.k;
     }
@@ -2964,7 +3020,7 @@
   /** Výber úlohy v nastaveniach. Rodič má vlastnú obrazovku, preto tu môže byť telefón len pri dieťati alebo vypnutý. */
   function pickRole(role) {
     if (role === mon.cfg.role) return;
-    if (role === 'parent') { swapTap(); return; }
+    if (role === 'parent') { if (mon.cfg.k) swapTap(); else pairOpen('scan'); return; }
     if (!role) {
       mon.cfg.role = '';
       childStop();
@@ -2972,24 +3028,20 @@
       if (!micWanted()) stopMic();
     } else {
       if (!monSupported() || !monReady()) return;
-      if (!mon.cfg.k) { mon.cfg.k = toB64url(randomBytes(32)); mon.keys = null; }
+      var first = !mon.cfg.k;
+      if (first) { mon.cfg.k = toB64url(randomBytes(32)); mon.keys = null; }
       mon.cfg.role = 'child';
       mon.cfg.since = Date.now();
       monSave();
       childStart();
       if (!micHealthy(now())) startMic(); // klik = gesto → iOS mikrofón dovolí
+      if (first) pairOpen('invite');
     }
     renderPanel();
   }
 
   function pairUrl() {
-    return location.origin + location.pathname + '#k=' + mon.cfg.k + '&p=' + mon.cfg.p + '&a=' + mon.cfg.a;
-  }
-
-  function showPairing(on) {
-    el.monQrBox.hidden = !on;
-    el.monPair.textContent = on ? 'Skryť párovací kód' : 'Spárovať druhý telefón';
-    if (on) drawQr(el.monQr, pairUrl());
+    return location.origin + location.pathname + '#k=' + mon.cfg.k + '&p=' + mon.cfg.p + '&a=' + mon.cfg.a + (mon.child ? '' : '&r=1');
   }
 
   /** Nový kľúč: všetky doteraz spárované telefóny prestanú mať prístup. */
@@ -3005,8 +3057,8 @@
     mon.keys = null;
     monSave();
     childStart();
-    showPairing(true);
-    toast('Hotovo. Druhý telefón spáruj znova.', 4000);
+    pairOpen('invite');
+    toast('Hotovo. Pozvi druhý telefón znova.', 4000);
   }
 
   function copyText(text, done) {
@@ -3015,15 +3067,135 @@
     navigator.clipboard.writeText(text).then(function () { toast(done, 2500); }, fail);
   }
 
-  /** Appka na ploche iPhonu má vlastné úložisko a odkaz z fotoaparátu sa otvorí v Safari → vloží sa ručne. */
+  /** Pozvánka zo schránky, z fotoaparátu alebo z fotky → ďalej ako pri otvorenom odkaze (hashchange → načíta sa znova). */
+  function useInvite(text) {
+    var i = text.indexOf('#');
+    if (i < 0 || !/[#&]p=/.test(text)) return false;
+    location.hash = text.slice(i).trim();
+    return true;
+  }
+
   function pasteLink() {
-    var fail = function () { toast('V schránke nie je párovací odkaz', 3500); };
+    var fail = function () { toast('V schránke nie je odkaz pozvánky', 3500); };
     if (!navigator.clipboard || !navigator.clipboard.readText) { fail(); return; }
-    navigator.clipboard.readText().then(function (text) {
-      var i = text.indexOf('#');
-      if (i < 0 || !/[#&]p=/.test(text)) { fail(); return; }
-      location.hash = text.slice(i).trim(); // ďalej ako pri otvorenom odkaze (hashchange → načíta sa znova)
-    }, fail);
+    navigator.clipboard.readText().then(function (text) { if (!useInvite(text)) fail(); }, fail);
+  }
+
+  // ---------- Vysielačka: pozvánka a jej naskenovanie ----------
+  // Appka na ploche iPhonu má vlastné úložisko a odkaz z fotoaparátu sa vždy otvorí v Safari → appka číta kód sama.
+  var scan = { on: false, stream: null, worker: null, jobs: {}, id: 0, busy: false, timer: null, closeTimer: null, canvas: null };
+
+  function pairOpen(mode) {
+    var invite = mode === 'invite';
+    scanStop();
+    el.pair.hidden = false;
+    document.body.classList.add('pair-open');
+    el.inviteBox.hidden = !invite;
+    el.scanBox.hidden = invite;
+    setText(el.pairTitle, invite ? 'Pozvať ďalší telefón' : 'Naskenovať pozvánku');
+    el.monReset.hidden = !mon.child;
+    if (invite) drawQr(el.monQr, pairUrl()); else scanStart();
+    el.pair.scrollTop = 0;
+    el.pair.focus({ preventScroll: true });
+    clearTimeout(scan.closeTimer);
+    scan.closeTimer = setTimeout(pairClose, PAIR_OPEN_MS); // zabudnutá obrazovka nesmie zakrývať svetlo
+  }
+
+  function pairClose() {
+    clearTimeout(scan.closeTimer);
+    scanStop();
+    el.pair.hidden = true;
+    document.body.classList.remove('pair-open');
+    if (panel.open) touchPanel();
+  }
+
+  function scanStart() {
+    var md = navigator.mediaDevices;
+    var fail = function (e) {
+      if (!scan.on) return;
+      logEvent('Fotoaparát: ' + errText(e));
+      setText(el.scanNote, (isPermError(e && e.name) ? 'Fotoaparát nie je povolený.' : 'Fotoaparát sa nepodarilo spustiť.')
+        + ' Odfoť kód bežným fotoaparátom a tu ťukni na Vybrať fotku kódu.');
+    };
+    scan.on = true;
+    setText(el.scanNote, 'Spúšťam fotoaparát…');
+    audioMode('auto'); // režim prehrávania po rodičovi vie v Safari odmietnuť aj nahrávanie
+    if (!md || !md.getUserMedia) { fail(null); return; }
+    md.getUserMedia({ audio: false, video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } } }).then(function (stream) {
+      if (!scan.on) { stream.getTracks().forEach(function (t) { t.stop(); }); return; }
+      scan.stream = stream;
+      el.scanVideo.srcObject = stream;
+      playEl(el.scanVideo).then(noop, noop);
+      setText(el.scanNote, 'Namier na kód na druhom telefóne.');
+      scan.timer = setInterval(scanFrame, 200);
+    }).catch(fail);
+  }
+
+  function scanStop() {
+    scan.on = false; scan.busy = false;
+    clearInterval(scan.timer);
+    if (scan.stream) scan.stream.getTracks().forEach(function (t) { t.stop(); });
+    scan.stream = null;
+    el.scanVideo.srcObject = null;
+    if (scan.worker) scan.worker.terminate();
+    scan.worker = null; scan.jobs = {};
+  }
+
+  /** Zmenší výrez obrázka a prečíta z neho kód mimo hlavného vlákna. Vráti text alebo ''. */
+  function scanDecode(src, x, y, w, h, size) {
+    var k = Math.min(1, size / Math.max(w, h)), c = scan.canvas = scan.canvas || document.createElement('canvas');
+    c.width = Math.round(w * k); c.height = Math.round(h * k);
+    var g = c.getContext('2d');
+    g.drawImage(src, x, y, w, h, 0, 0, c.width, c.height);
+    var px = g.getImageData(0, 0, c.width, c.height).data.buffer;
+    if (!scan.worker) {
+      scan.worker = new Worker('citacka.js');
+      scan.worker.onmessage = function (e) { var f = scan.jobs[e.data.id]; delete scan.jobs[e.data.id]; if (f) f(e.data.text); };
+      scan.worker.onerror = function () {
+        logEvent('Čítačka kódov sa nenačítala');
+        setText(el.scanNote, 'Čítačka kódov sa nenačítala. Skontroluj internet a skús to znova.');
+      };
+    }
+    return new Promise(function (resolve) {
+      scan.jobs[++scan.id] = resolve;
+      scan.worker.postMessage({ id: scan.id, px: px, w: c.width, h: c.height }, [px]);
+    });
+  }
+
+  function scanFrame() {
+    var v = el.scanVideo, side = Math.min(v.videoWidth, v.videoHeight);
+    if (scan.busy || !side || v.readyState < 2) return;
+    scan.busy = true;
+    // štvorec v strede = presne to, čo vidno na obrazovke
+    scanDecode(v, (v.videoWidth - side) / 2, (v.videoHeight - side) / 2, side, side, 600).then(function (text) {
+      scan.busy = false;
+      if (text && scan.on) scanFound(text);
+    });
+  }
+
+  function scanFound(text) {
+    if (useInvite(text)) { logEvent('Pozvánka naskenovaná'); scanStop(); setText(el.scanNote, 'Hotovo, spárujem telefóny…'); }
+    else setText(el.scanNote, 'Toto nie je pozvánka z tejto appky. Namier na kód na druhom telefóne.');
+  }
+
+  function scanPhoto() {
+    var f = el.scanFile.files[0], rd = new FileReader(), img = new Image();
+    el.scanFile.value = '';
+    if (!f) return;
+    setText(el.scanNote, 'Čítam fotku…');
+    var fail = function () { setText(el.scanNote, 'Na fotke som kód nenašiel. Skús ju odfotiť zblízka a rovno.'); };
+    rd.onload = function () { img.src = rd.result; };
+    rd.onerror = img.onerror = fail;
+    img.onload = function () {
+      var tryAt = function (sizes) {
+        if (!sizes.length) { fail(); return; }
+        scanDecode(img, 0, 0, img.naturalWidth, img.naturalHeight, sizes[0]).then(function (text) {
+          if (text) scanFound(text); else tryAt(sizes.slice(1));
+        });
+      };
+      tryAt([800, 1600, 400]);
+    };
+    rd.readAsDataURL(f);
   }
 
   function renderMonitor() {
@@ -3038,17 +3210,21 @@
     var ready = monReady() && monSupported(), paired = ready && !!mon.cfg.k;
     el.roleChild.setAttribute('aria-pressed', String(mon.child));
     el.roleOff.setAttribute('aria-pressed', String(!mon.child));
-    el.roleChild.disabled = !ready;
-    el.roleParent.disabled = !paired;
-    setText(el.roleParentVal, ready && !paired ? 'Najprv na druhom telefóne zvoľ „Pri dieťati“ a odfoť jeho kód'
+    el.monSteps.style.display = monSupported() && !monReady() ? '' : 'none';
+    el.monRoles.style.display = ready ? '' : 'none';
+    setText(el.roleParentVal, !paired ? 'Najprv naskenuj pozvánku z druhého telefónu'
       : swapSure() ? 'Druhý telefón sa prepne k dieťaťu. Ťukni ešte raz' : 'Prehráva zvuk z izby a stráži ho alarmom');
     el.monSwap.style.display = mon.child && (kid.parents > 0 || swap.x || swapOnly()) ? '' : 'none';
     setText(el.monSwap, swapLabel());
-    el.monDetails.style.display = mon.child ? '' : 'none';
-    el.monPaste.style.display = monReady() || !monSupported() ? 'none' : '';
+    el.monPair.style.display = paired ? '' : 'none';
+    el.monScan.style.display = monSupported() && !mon.child ? '' : 'none';
+    el.monScan.classList.toggle('main', !paired);
+    el.monPaste.style.display = el.monFirstNote.style.display = monReady() || !monSupported() ? 'none' : '';
+    el.monHomeNote.style.display = navigator.standalone === true && monSupported() && !monReady() ? '' : 'none';
     el.monNote.textContent = !monSupported() ? 'Tento prehliadač vysielačku nepodporuje.'
-      : !monReady() ? 'Najprv na tomto telefóne otvor nastavovací odkaz alebo naskenuj jeho kód.'
-        : !mon.child ? 'Živý zvuk z izby do druhého telefónu. Zvuk sa nikde neukladá.'
+      : !monReady() ? ''
+        : !mon.child ? (paired ? 'Telefón je spárovaný. Vyber, kde je, a vysielačka sa zapne.'
+          : 'Ak už vysielačku máš na inom telefóne, naskenuj radšej jeho pozvánku. Inak začni tým, ktorý bude pri dieťati.')
           : (heard ? 'Rodič práve počúva' + (kid.peerType ? ' (' + kid.peerType + ').' : '.') : 'Teraz nikto nepočúva.')
             + (!heard && kid.parents > 0 ? ' Druhý telefón je pripojený, ťukni na ňom na Začať počúvať.' : '')
             + (kid.others > 0 ? ' Pri dieťati je nastavený aj iný telefón, rodič počuje ten, ktorý si vybral neskôr.' : '')
@@ -3060,10 +3236,22 @@
       el[x[0]].addEventListener('click', function () { pickRole(x[1]); });
     });
     el.monSwap.addEventListener('click', swapTap);
-    el.monPair.addEventListener('click', function () { showPairing(el.monQrBox.hidden); });
-    el.monCopy.addEventListener('click', function () { copyText(pairUrl(), 'Odkaz skopírovaný'); });
-    el.monReset.addEventListener('click', resetPairing);
+    el.monPair.addEventListener('click', function () { pairOpen('invite'); });
+    el.monScan.addEventListener('click', function () { pairOpen('scan'); });
     el.monPaste.addEventListener('click', pasteLink);
+  }
+
+  /** Spoločné pre svetlo aj rodiča. */
+  function bindPair() {
+    el.monCopy.addEventListener('click', function () { copyText(pairUrl(), 'Odkaz skopírovaný. Kto ho má, môže počúvať.'); });
+    el.monReset.addEventListener('click', resetPairing);
+    el.pairClose.addEventListener('click', pairClose);
+    el.scanPhoto.addEventListener('click', function () { el.scanFile.click(); });
+    el.scanFile.addEventListener('change', scanPhoto);
+    document.addEventListener('visibilitychange', function () { // na pozadí fotoaparát nedržať
+      if (el.pair.hidden || el.scanBox.hidden) return;
+      if (document.hidden) scanStop(); else if (!scan.on) scanStart();
+    });
     window.addEventListener('hashchange', function () { if (location.hash.length > 1) location.reload(); });
   }
 
@@ -3437,12 +3625,14 @@
     }
   }
 
-  /** Brána: pustí zvuk nad prahom a 10 s dobieha. Keď hlasitosť nepozná, radšej pustí. */
+  /** Brána: pustí zvuk nad prahom, 10 s dobieha a na konci dobehu sa stíši. Keď hlasitosť nepozná, radšej pustí. */
   function parentGate() {
     var t = now(), known = par.report && t - par.reportAt < 1500;
     if (!known || par.report.db >= mon.cfg.threshold) par.openUntil = t + MON_HOLD_MS;
     par.open = mon.cfg.always || par.direct || t < par.openUntil;
-    par.gate.gain.setTargetAtTime(par.open && !par.direct ? 1 : 0, par.ctx.currentTime, 0.03);
+    // stíšenie robí zvukové vlákno, takže je plynulé aj na pozadí; nový hluk zvuk hneď vráti
+    var fade = par.open && !mon.cfg.always && par.openUntil - t < MON_FADE_MS;
+    par.gate.gain.setTargetAtTime(par.open && !par.direct && !fade ? 1 : 0, par.ctx.currentTime, fade ? 0.8 : 0.03);
     par.boost.gain.value = Math.pow(10, mon.cfg.boost / 20);
   }
 
@@ -3589,6 +3779,7 @@
       : kidUp ? 'je pripojený' : link.up ? 'sa neozýva' : '– zisťujem…'));
     el.pKid.className = kidUp ? 'up' : '';
     renderSwap();
+    el.pScan.style.display = kidUp ? 'none' : ''; // keď sa telefón pri dieťati ozýva, spárovaný je správne
     el.pIdle.hidden = par.on;
     el.pRun.hidden = !par.on;
     var broken = !par.on && c.listening;
@@ -3610,7 +3801,12 @@
           : par.report && t - par.reportAt < MON_REPORT_STALE_MS ? 'Problém: ' + parentProblem() + '.'
             : !parRelay() ? 'Telefón pri dieťati je online, ale telefóny sa nevidia. Pripoj ich na rovnakú Wi-Fi alebo zapni v nastaveniach „Aj mimo domácej Wi-Fi“.'
               : 'Telefón pri dieťati je online, spájam znova. Ak to trvá, pripoj oba telefóny na rovnakú Wi-Fi.');
-    } else if (live) { head = par.open ? 'Počúvaš izbu' : 'V izbe je ticho'; sub = par.direct ? 'Zvuk ide stále, bez prahu.' : par.path === 'cez Cloudflare' ? 'Zvuk ide cez internet, zašifrovaný.' : ''; }
+    } else if (live) {
+      head = par.open ? 'Počúvaš izbu' : 'V izbe je ticho';
+      sub = par.direct ? 'Zvuk ide stále, bez prahu.'
+        : par.open && !c.always && par.report && par.report.db < c.threshold ? 'Limit bol prekročený, zvuk ešte chvíľu dobieha.'
+          : par.path === 'cez Cloudflare' ? 'Zvuk ide cez internet, zašifrovaný.' : '';
+    }
     else { head = 'Spájam…'; sub = 'Ak sa to nepodarí, o ' + Math.max(0, Math.round(MON_LIMIT_MS / 1000) - gone) + ' s zaznie alarm.'; }
     if (el.pState.textContent !== head) el.pState.textContent = head;
     if (el.pWhy.textContent !== sub) el.pWhy.textContent = sub;
@@ -3703,8 +3899,8 @@
     el.pPushOn.setAttribute('aria-pressed', String(mon.cfg.push));
     el.pPushVal.textContent = mon.cfg.push ? 'zapnuté' : 'vypnuté';
     el.pPushNote.textContent = ok ? 'Zapni to hlavne na druhom telefóne: ten, čo sa vybil, už neupozorní. Appka tam nemusí byť otvorená.'
-      : ANDROID ? 'Tento prehliadač upozornenia nepodporuje. Otvor párovací odkaz v Chrome.'
-        : 'Upozornenia na iPhone idú len z appky na ploche: Zdieľať → Pridať na plochu, v nej podrž obrazovku a vo Vysielačke vlož párovací odkaz.';
+      : ANDROID ? 'Tento prehliadač upozornenia nepodporuje. Otvor pozvánku v Chrome.'
+        : 'Upozornenia na iPhone idú len z appky na ploche: Zdieľať → Pridať na plochu, v nej podrž obrazovku a vo Vysielačke naskenuj pozvánku.';
   }
 
   function parentChanged() {
@@ -3745,7 +3941,8 @@
       setTimeout(function () { el.pStop.removeAttribute('data-sure'); el.pStop.textContent = 'Ukončiť počúvanie'; }, 4000);
     });
     on('pPushOn', togglePush);
-    on('pCopyLink', function () { copyText(pairUrl(), 'Odkaz skopírovaný. Kto ho má, môže počúvať.'); });
+    on('pInvite', function () { pairOpen('invite'); });
+    on('pScan', function () { pairOpen('scan'); });
     on('pToChild', swapTap);
     on('pSwap', swapTap);
     on('pToLight', function () { switchRole(''); });
@@ -3968,8 +4165,9 @@
       'fromDown', 'fromUp', 'fromVal', 'toDown', 'toUp', 'toVal', 'lockInfo', 'testLight', 'closePanel',
       'micStart', 'winNote', 'lastLight', 'nightTitle', 'nightSummary', 'nightCount', 'nightList', 'copyLog', 'version',
       'panelBack', 'panelTitle', 'menu', 'micAlertText', 'micTip', 'mSound', 'mLight', 'mMon', 'mHood', 'mNight', 'mHelp',
-      'pgSound', 'pgLight', 'pgMon', 'pgHood', 'pgNight', 'pgHelp', 'monBadge', 'monBadgeRole', 'monBadgeDot', 'monBadgeWho', 'roleChild', 'roleParent', 'roleParentVal', 'roleOff', 'monSwap', 'monNote', 'monDetails', 'monPair', 'monQrBox', 'monQr', 'monCopy', 'monReset', 'monPaste',
-      'parent', 'pRole', 'pKid', 'pToChildNote', 'pSwap', 'pIdle', 'pIdleTitle', 'pIdleNote', 'pStart', 'pPushOn', 'pPushVal', 'pPushNote', 'pCopyLink', 'pLock', 'pToChild', 'pToLight', 'pRun', 'pClock', 'pState', 'pWhy', 'pFill', 'pMark', 'pWarn',
+      'pgSound', 'pgLight', 'pgMon', 'pgHood', 'pgNight', 'pgHelp', 'monBadge', 'monBadgeRole', 'monBadgeDot', 'monBadgeWho', 'roleChild', 'roleParent', 'roleParentVal', 'roleOff', 'monSwap', 'monNote', 'monSteps', 'monRoles', 'monPair', 'monScan', 'monPaste', 'monHomeNote', 'monFirstNote',
+      'pair', 'pairTitle', 'pairClose', 'inviteBox', 'monQr', 'monCopy', 'monReset', 'scanBox', 'scanVideo', 'scanNote', 'scanPhoto', 'scanFile',
+      'parent', 'pRole', 'pKid', 'pToChildNote', 'pSwap', 'pIdle', 'pIdleTitle', 'pIdleNote', 'pStart', 'pPushOn', 'pPushVal', 'pPushNote', 'pInvite', 'pScan', 'pLock', 'pToChild', 'pToLight', 'pRun', 'pClock', 'pState', 'pWhy', 'pFill', 'pMark', 'pWarn',
       'pMute', 'pMore', 'pSettings', 'pThr', 'pThrVal', 'pAlways', 'pAlwaysVal', 'pBoost0', 'pBoost12', 'pBoost24', 'pRelay', 'pRelayVal',
       'pTopic', 'pTopicCopy', 'pPush', 'pTest', 'pLog', 'pStop', 'roomAudio', 'alarmAudio'
     ].forEach(function (id) { el[id] = $(id); });
@@ -4005,6 +4203,7 @@
     registerOfflineCopy();
     var note = mon.cfg.note;
     if (note) { mon.cfg.note = ''; monSave(); }
+    if (mon.fresh === 'same') toast('Tento telefón už je spárovaný', 3000);
     if (mon.parent) { par.note = note; initParent(); return; }
     hoodPreload();
     renderHood();
@@ -4015,9 +4214,10 @@
     if (mon.child) childStart();
     if (note && mon.child) toast('Telefóny sú vymenené. Tento je teraz pri dieťati.', 6000);
     renderMonitor();
-    if (mon.fresh === 'setup' && !mon.child) { // otvorený nastavovací odkaz → rovno k prepínaču
+    if ((mon.fresh === 'setup' || mon.fresh === 'ask') && !mon.child) { // rovno k výberu, kde je tento telefón
       openPanel();
       showPage('pgMon');
+      if (mon.fresh === 'ask') toast('Telefón je spárovaný. Vyber, kde je.', 5000);
     }
   }
 
@@ -4052,14 +4252,14 @@
     getState: function () {
       return {
         lightOn: light.on, lightSource: light.source, offAt: light.offAt,
-        mutedUntil: mutedUntil, panelOpen: panel.open,
+        mutedUntil: mutedUntil, panelOpen: panel.open, pairOpen: !el.pair.hidden,
         sound: { state: snd.state, error: snd.error, acc: snd.acc, level: snd.level, dead: snd.dead, attempted: snd.attempted, restarts: snd.restarts, needsAttention: micNeedsAttention(now()), frozen: snd.frozen, ctStalled: snd.ctStalled, healthy: micHealthy(now()), pending: snd.pending, testUntil: snd.testUntil, lastHitAt: snd.lastHitAt, ctxState: snd.ctx ? snd.ctx.state : null },
         hood: { playing: hood.playing, synth: hood.synth, endsAt: hood.endsAt, quietUntil: hood.quietUntil },
         settings: Object.assign({}, settings),
         monitor: {
           child: mon.child, parent: mon.parent, link: link.up, heard: childHeard(), gen: kid.gen, ok: kid.ok,
           on: par.on, live: par.liveSince > 0, sinceLive: par.on ? now() - par.liveAt : 0, alarm: par.alarm, open: par.open,
-          direct: par.direct, replaced: par.replaced, path: par.path, power: par.power, siren: par.siren ? par.siren.gain.value : 0,
+          direct: par.direct, replaced: par.replaced, path: par.path, power: par.power, siren: par.siren ? par.siren.gain.value : 0, gate: par.gate ? par.gate.gain.value : 0,
           alarmPos: el.alarmAudio.currentTime
         }
       };
