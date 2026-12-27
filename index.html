@@ -826,7 +826,7 @@
   try { if (window.top !== window.self) return; } catch (e) { return; }
 
   // ---------- Konštanty ----------
-  var APP_VERSION = '3.4.1';
+  var APP_VERSION = '3.4.2';
   var STORAGE_KEY = 'nocne-svetlo-v1';
   var SETTINGS_VERSION = 7;
   var COLORS = { orange: '#FF5A00', red: '#FF1000' };
@@ -863,8 +863,7 @@
   var LOG_MAX = 50;
   var LOG_SHOW = 10;
   var NIGHT_KEY = 'nocne-svetlo-svietenia';
-  var NIGHT_MAX = 60;                    // uložené rozsvietenia
-  var NIGHT_ROWS = 6;                    // v nastaveniach
+  var NIGHT_MAX = 300;                   // uložené rozsvietenia; po zlúčení do 5 min sa ich viac do dňa nezmestí
   var NIGHT_MERGE_MS = 5 * 60 * 1000;    // znova do 5 min po zhasnutí = to isté vstávanie
   var LAST_LIGHT_MAX_MS = 24 * 60 * 60 * 1000;
   var SOUND_TEST_MS = 60 * 1000;
@@ -1134,9 +1133,8 @@
       });
       el.nightList.appendChild(d);
     };
-    if (rows.length > NIGHT_ROWS) add([['span', 'Skôr ešte ' + (rows.length - NIGHT_ROWS) + '×']]);
     var last = nights.list[nights.list.length - 1];
-    rows.slice(-NIGHT_ROWS).forEach(function (x) {
+    rows.forEach(function (x) {
       add([['b', fmtTime(minutesOfDay(x[0]))], ['span', x[2] === 'sound' ? 'zvuk' : 'ťuk'],
         ['div', nights.open && x === last ? 'svieti' : fmtDuration(x[1] - x[0])]]);
     });
