@@ -873,7 +873,7 @@
   try { if (window.top !== window.self) return; } catch (e) { return; }
 
   // ---------- Konštanty ----------
-  var APP_VERSION = '3.6';
+  var APP_VERSION = '3.6.1';
   var STORAGE_KEY = 'nocne-svetlo-v1';
   var SETTINGS_VERSION = 7;
   var COLORS = { orange: '#FF5A00', red: '#FF1000' };
@@ -911,9 +911,9 @@
   var LOG_SHOW = 10;
   var NIGHT_KEY = 'nocne-svetlo-svietenia';
   var NIGHT_KEEP_DAYS = 400;             // história rozsvietení
-  var RAN_KEY = 'nocne-svetlo-noci';     // koľko minút appka v ktorú noc bežala
+  var RAN_KEY = 'nocne-svetlo-noci';     // koľko minút appka v ktorú noc počúvala
   var RAN_FROM_H = 21, RAN_TO_H = 6;     // ráta sa beh v týchto hodinách
-  var RAN_MIN = 5 * 60;                  // aspoň toľko minút = noc bez rozsvietenia je naozaj pokojná
+  var RAN_MIN = 5 * 60;                  // aspoň toľko minút = noc bez zobudenia je naozaj pokojná
   var RAN_SAVE_MIN = 10;
   var SHARED_KEY = 'nocne-svetlo-spolocne'; // spoločná história spárovaných telefónov
   var SHARED_CHECK_MS = 30 * 1000;       // ako často sa pozrie, či je čo poslať
@@ -1234,7 +1234,7 @@
       .concat(shared.carry.filter(function (x) { return !shared.rec[sharedId(x)]; }));
   }
 
-  /** Zloží nights.all: vlastné a cudzie zobudenia. Ten istý plač na dvoch telefónoch (alebo do 5 min) je jedno zobudenie. */
+  /** Zloží nights.all: vlastné a cudzie zobudenia. Zobudenie je len rozsvietenie na zvuk, ťuknutia sa neukazujú ani nerátajú. Ten istý plač na dvoch telefónoch (alebo do 5 min) je jedno zobudenie. */
   function joinNights() {
     var me = mon.cfg.id, own = {}, other = [], last = nights.open ? nights.list[nights.list.length - 1] : null;
     shared.ran = {}; shared.part = {};
@@ -1242,15 +1242,14 @@
     sharedValues().concat(shared.carry).forEach(function (x) {
       if (x[0] === 'r') shared.ran[x[2]] = true;
       else if (x[0] === 'f') shared.part[x[2]] = true;
-      else if (x[1] !== me || !own[x[2]]) other.push([x[2], x[3], x[4] ? 'sound' : 'manual']);
+      else if (x[1] !== me || !own[x[2]]) { if (x[4]) other.push([x[2], x[3], 'sound']); }
     });
     var out = [];
-    nights.list.map(function (x) { return [x[0], x[1], x[2], x === last]; }).concat(cleanNights(other))
+    nights.list.filter(function (x) { return x[2] === 'sound'; }).map(function (x) { return [x[0], x[1], x[2], x === last]; }).concat(cleanNights(other))
       .sort(function (a, b) { return a[0] - b[0]; }).forEach(function (x) {
         var p = out[out.length - 1];
         if (p && x[0] - p[1] < NIGHT_MERGE_MS) {
           p[1] = Math.max(p[1], x[1]);
-          if (x[2] === 'sound') p[2] = 'sound';
           p[3] = p[3] || x[3];
         } else out.push(x);
       });
@@ -1382,7 +1381,7 @@
     return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate() - (d.getHours() < 12 ? 1 : 0)) / DAY_MS);
   }
 
-  // Beh appky: bez neho by noc, keď bola vypnutá, vyzerala ako noc bez zobudenia.
+  // Počúvanie appky: bez neho by noc, keď bola vypnutá alebo nepočúvala, vyzerala ako noc bez zobudenia.
   // from = prvá noc s úplným záznamom (staršie verzie držali len posledných 60 rozsvietení).
   var ran = { from: 0, min: {}, at: 0, unsaved: 0 };
 
@@ -1411,6 +1410,8 @@
     var t = now(), step = (t - ran.at) / 60000, h = new Date(t).getHours();
     ran.at = t;
     if (!(step > 0 && step < 1) || (h < RAN_FROM_H && h >= RAN_TO_H)) return; // stránka stála alebo je deň
+    // bez počúvania by noc bez zobudenia nič neznamenala
+    if (!settings.soundEnabled || !micHealthy(t) || !inWindow(minutesOfDay(t), settings.listenFrom, settings.listenTo)) return;
     var id = nightId(t);
     ran.min[id] = Math.round(((ran.min[id] || 0) + step) * 100) / 100;
     ran.unsaved += step;
@@ -1425,7 +1426,9 @@
 
   function nightStart(source) {
     var t = now(), last = nights.list[nights.list.length - 1];
-    if (last && t >= last[1] && t - last[1] < NIGHT_MERGE_MS) last[1] = light.offAt;
+    // plač krátko po ťuknutí je nové zobudenie, ťuknutie krátko po plači patrí k nemu
+    var same = last && t >= last[1] && t - last[1] < NIGHT_MERGE_MS && (last[2] === 'sound' || source === 'manual');
+    if (same) last[1] = light.offAt;
     else nights.list.push([t, light.offAt, source === 'manual' ? 'manual' : 'sound']);
     nights.list = nights.list.filter(function (x) { return x[0] > t - NIGHT_KEEP_DAYS * DAY_MS; });
     nights.open = true;
@@ -1447,9 +1450,9 @@
     return h ? h + ' h' + (m ? ' ' + m + ' min' : '') : m + ' min';
   }
 
-  /** Začiatok predošlého svietenia – čas od posledného vstávania. */
+  /** Začiatok predošlého zobudenia (bez toho, ktoré práve svieti). */
   function renderLastLight() {
-    var prev = nights.all[nights.all.length - (nights.open ? 2 : 1)];
+    var prev = nights.all.filter(function (x) { return !x[3]; }).pop();
     // v celých minútach ako hodiny nad tým, aby čísla vždy sedeli
     var ago = prev ? (Math.floor(now() / 60000) - Math.floor(prev[0] / 60000)) * 60000 : -1;
     el.lastLight.textContent = light.on && ago >= 0 && ago < LAST_LIGHT_MAX_MS ? 'Naposledy pred ' + fmtAgo(ago) : '';
@@ -1498,17 +1501,17 @@
     var id = hist.sel === null ? (!today.length && prev.length ? cur - 1 : cur) : hist.sel;
     var rows = nightRows(id);
     el.mNight.textContent = today.length ? today.length + '× · naposledy ' + fmtTime(minutesOfDay(today[today.length - 1][0]))
-      : prev.length ? 'Minulá noc ' + prev.length + '×' : 'Zatiaľ sa nesvietilo';
+      : prev.length ? 'Minulá noc ' + prev.length + '×' : 'Zatiaľ žiadne zobudenie';
     el.nightTitle.textContent = nightName(id);
     el.nightCount.textContent = rows.length ? rows.length + '×' : '';
     el.nightSummary.textContent = rows.length ? (nightPartial(id) ? 'Staršie zobudenia z tejto noci sa neuložili.' : '')
-      : id === cur ? 'Zatiaľ sa nesvietilo.'
-        : nightValue({}, id) === 0 ? 'Ani raz sa nesvietilo.' : 'Bez záznamu.';
+      : id === cur ? 'Zatiaľ žiadne zobudenie.'
+        : nightValue({}, id) === 0 ? 'Žiadne zobudenie.' : 'Bez záznamu.';
     el.nightList.textContent = '';
     rows.forEach(function (x) {
       var d = document.createElement('div');
       d.className = 'night';
-      [['b', fmtTime(minutesOfDay(x[0]))], ['span', x[2] === 'sound' ? 'zvuk' : 'ťuk'],
+      [['b', fmtTime(minutesOfDay(x[0]))], ['span', ''],
         ['div', x[3] ? 'svieti' : fmtDuration(x[1] - x[0])]].forEach(function (c) {
         var n = document.createElement(c[0]);
         n.textContent = c[1];
@@ -1669,7 +1672,13 @@
     el.light.style.background = COLORS[settings.color];
     setLayer(settings.intensity / 100, fadeMs);
     scheduleOff();
-    if (!wasOn && !test) nightStart(source);
+    if (!test) {
+      if (!wasOn) nightStart(source);
+      else if (source !== 'manual' && nights.open && nights.list[nights.list.length - 1][2] === 'manual') { // plač pri svetle zapnutom ťuknutím
+        nightEnd();
+        nightStart(source);
+      }
+    }
     renderNight();
     // čierny panel by zakryl svetlo, ktoré rozsvietil plač; keď už svietilo, plač ho len predĺži
     if (panel.open && source !== 'manual' && !wasOn) closePanel();
