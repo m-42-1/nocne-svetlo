@@ -229,6 +229,28 @@
   .card button:active { background: #3a1400; }
   .rh { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 4px; }
   .rh b { font-weight: 600; color: var(--txt-hi); white-space: nowrap; margin-left: 8px; }
+  /* Zobudenia: graf po nociach, porovnanie priemerov a vybraná noc (naležato vedľa seba). */
+  #histRange { margin-bottom: 8px; }
+  #histRange button { font-size: 15px; white-space: nowrap; }
+  #chart { position: relative; height: 132px; margin: 0 0 4px 22px; touch-action: pan-y; }
+  #chart .grid { position: absolute; left: 0; right: 0; height: 1px; background: var(--line); }
+  #chart .grid span { position: absolute; right: 100%; margin-right: 6px; top: -8px; font-size: 12px; line-height: 16px; }
+  #bars { position: absolute; top: 10px; right: 0; bottom: 20px; left: 0; display: flex; }
+  .bar { position: relative; flex: 1 1 0; min-width: 0; }
+  .bar i { position: absolute; left: 50%; bottom: 0; width: 24px; max-width: 75%; transform: translateX(-50%); background: #a04400; border-radius: 3px 3px 0 0; }
+  .bar.sel { background: var(--btn-hi); }
+  .bar.sel i { background: var(--acc); }
+  .bar span { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); padding-top: 3px; font-size: 12px; line-height: 16px; white-space: nowrap; }
+  .bar.sel span { color: var(--txt-hi); }
+  .avg { display: flex; margin: 0 0 12px; }
+  .avg div { flex: 1 1 0; min-width: 0; padding: 4px 2px; text-align: center; font-size: 12px; line-height: 1.25; }
+  .avg div + div { border-left: 1px solid var(--line); }
+  .avg b { display: block; font-size: 20px; font-weight: 600; color: var(--txt-hi); }
+  #avgTitle { margin-bottom: 4px; }
+  .pager { display: flex; align-items: center; justify-content: space-between; margin: 0 0 8px; }
+  .pager button { width: 48px; padding: 0; font-size: 22px; }
+  .pager div { text-align: center; color: var(--txt-hi); font-weight: 600; }
+  .pager button:disabled { opacity: .3; }
   .night { display: flex; padding: 10px 12px; font-variant-numeric: tabular-nums; }
   .night b { flex: 0 0 70px; font-weight: 400; color: var(--txt-hi); }
   .night span { flex: 1 1 auto; }
@@ -267,7 +289,7 @@
   .seg button[aria-pressed="true"] { border-color: var(--txt); background: var(--btn-hi); font-weight: 600; }
   .seg button[aria-pressed="false"] { background: transparent; }
   .seg button[aria-pressed="true"]:before { content: "\2713\00a0"; }
-  #pSettings .seg button:before { content: none; } /* tri možnosti: so znakom ✓ sa na úzky displej nezmestia */
+  #pSettings .seg button:before, #histRange button:before { content: none; } /* tri možnosti: so znakom ✓ sa na úzky displej nezmestia */
   .wide { width: 100%; margin-bottom: 12px; }
   details .wide { display: block; width: auto; width: calc(100% - 24px); margin: 0 12px 12px; }
   .stepper { flex: 0 0 auto; display: flex; align-items: center; }
@@ -517,7 +539,7 @@
     </button>
     <button type="button" class="tile" data-page="pgNight">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></svg>
-      <span><b id="nightTitle"></b><small id="mNight"></small></span>
+      <span><b>Zobudenia</b><small id="mNight"></small></span>
     </button>
     <button type="button" class="tile" data-page="pgHelp">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.7a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.1.9-1.1 1.8M12 16.9v.1"/></svg>
@@ -677,8 +699,28 @@
   </div>
 
   <div class="page" id="pgNight" hidden>
-    <div class="rh"><span id="nightSummary"></span><b id="nightCount"></b></div>
-    <div class="card" id="nightList"></div>
+    <div class="cols">
+      <div>
+        <div class="seg" id="histRange" role="group" aria-label="Obdobie grafu">
+          <button type="button" data-days="7">Týždeň</button>
+          <button type="button" data-days="30">Mesiac</button>
+          <button type="button" data-days="60">2 mesiace</button>
+        </div>
+        <div id="chart" role="img"><div id="bars"></div></div>
+        <p class="small" id="histNote"></p>
+        <h2 id="avgTitle">Priemer za noc (vždy 7 nocí)</h2>
+        <div class="avg" id="avg"></div>
+      </div>
+      <div>
+        <div class="pager">
+          <button type="button" id="nightPrev" aria-label="Predošlá noc">‹</button>
+          <div aria-live="polite"><span id="nightTitle"></span>&nbsp; <span id="nightCount"></span></div>
+          <button type="button" id="nightNext" aria-label="Ďalšia noc">›</button>
+        </div>
+        <p class="small" id="nightSummary"></p>
+        <div class="card" id="nightList"></div>
+      </div>
+    </div>
   </div>
 
   <div class="page" id="pgHelp" hidden>
@@ -826,7 +868,7 @@
   try { if (window.top !== window.self) return; } catch (e) { return; }
 
   // ---------- Konštanty ----------
-  var APP_VERSION = '3.4.2';
+  var APP_VERSION = '3.5';
   var STORAGE_KEY = 'nocne-svetlo-v1';
   var SETTINGS_VERSION = 7;
   var COLORS = { orange: '#FF5A00', red: '#FF1000' };
@@ -863,7 +905,13 @@
   var LOG_MAX = 50;
   var LOG_SHOW = 10;
   var NIGHT_KEY = 'nocne-svetlo-svietenia';
-  var NIGHT_MAX = 300;                   // uložené rozsvietenia; po zlúčení do 5 min sa ich viac do dňa nezmestí
+  var NIGHT_KEEP_DAYS = 400;             // história rozsvietení
+  var RAN_KEY = 'nocne-svetlo-noci';     // koľko minút appka v ktorú noc bežala
+  var RAN_FROM_H = 21, RAN_TO_H = 6;     // ráta sa beh v týchto hodinách
+  var RAN_MIN = 5 * 60;                  // aspoň toľko minút = noc bez rozsvietenia je naozaj pokojná
+  var RAN_SAVE_MIN = 10;
+  var AVG_NIGHTS = 7, AVG_MIN_NIGHTS = 3;
+  var AVG_AGO = [[0, 'teraz'], [7, 'pred týždňom'], [30, 'pred mesiacom'], [60, 'pred 2 mesiacmi']];
   var NIGHT_MERGE_MS = 5 * 60 * 1000;    // znova do 5 min po zhasnutí = to isté vstávanie
   var LAST_LIGHT_MAX_MS = 24 * 60 * 60 * 1000;
   var SOUND_TEST_MS = 60 * 1000;
@@ -1069,6 +1117,47 @@
     });
   }
 
+  var DAY_MS = 24 * 60 * 60 * 1000;
+
+  /** Poradové číslo noci (od poludnia do poludnia) podľa miestneho dátumu večera; zmena času ho neposunie. */
+  function nightId(ts) {
+    var d = new Date(ts);
+    return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate() - (d.getHours() < 12 ? 1 : 0)) / DAY_MS);
+  }
+
+  // Beh appky: bez neho by noc, keď bola vypnutá, vyzerala ako noc bez zobudenia.
+  // from = prvá noc s úplným záznamom (staršie verzie držali len posledných 60 rozsvietení).
+  var ran = { from: 0, min: {}, at: 0, unsaved: 0 };
+
+  function loadRan() {
+    var v = null;
+    try { v = JSON.parse(window.localStorage.getItem(RAN_KEY) || 'null'); } catch (e) { v = null; }
+    if (v && typeof v === 'object' && typeof v.from === 'number' && v.min && typeof v.min === 'object') {
+      ran.from = v.from;
+      Object.keys(v.min).forEach(function (k) { if (typeof v.min[k] === 'number') ran.min[k] = v.min[k]; });
+      return;
+    }
+    if (nights.list.length >= 60) ran.from = nightId(nights.list[0][0]) + 1;
+    saveRan();
+  }
+
+  function saveRan() {
+    var old = nightId(now()) - NIGHT_KEEP_DAYS;
+    Object.keys(ran.min).forEach(function (k) { if (+k < old) delete ran.min[k]; });
+    ran.unsaved = 0;
+    try { window.localStorage.setItem(RAN_KEY, JSON.stringify({ from: ran.from, min: ran.min })); } catch (e) { /* ostane v pamäti */ }
+  }
+
+  function countRun() {
+    var t = now(), step = (t - ran.at) / 60000, h = new Date(t).getHours();
+    ran.at = t;
+    if (!(step > 0 && step < 1) || (h < RAN_FROM_H && h >= RAN_TO_H)) return; // stránka stála alebo je deň
+    var id = nightId(t);
+    ran.min[id] = Math.round(((ran.min[id] || 0) + step) * 100) / 100;
+    ran.unsaved += step;
+    if (ran.unsaved >= RAN_SAVE_MIN) saveRan();
+  }
+
   function saveNights() {
     try { window.localStorage.setItem(NIGHT_KEY, JSON.stringify(nights.list)); } catch (e) { /* ostane v pamäti */ }
   }
@@ -1077,7 +1166,7 @@
     var t = now(), last = nights.list[nights.list.length - 1];
     if (last && t >= last[1] && t - last[1] < NIGHT_MERGE_MS) last[1] = light.offAt;
     else nights.list.push([t, light.offAt, source === 'manual' ? 'manual' : 'sound']);
-    nights.list = nights.list.slice(-NIGHT_MAX);
+    nights.list = nights.list.filter(function (x) { return x[0] > t - NIGHT_KEEP_DAYS * DAY_MS; });
     nights.open = true;
     saveNights();
   }
@@ -1103,41 +1192,166 @@
     el.lastLight.textContent = light.on && ago >= 0 && ago < LAST_LIGHT_MAX_MS ? 'Naposledy pred ' + fmtAgo(ago) : '';
   }
 
+  var hist = { days: 7, sel: null, first: 0, barsAt: '' }; // sel = vybraná noc, null = dnešná (alebo minulá)
+
+  function nightRows(id) { return nights.list.filter(function (x) { return nightId(x[0]) === id; }); }
+
+  /** Počet rozsvietení za každú noc: { číslo noci: počet }. */
+  function nightCounts() {
+    var c = {};
+    nights.list.forEach(function (x) { var id = nightId(x[0]); c[id] = (c[id] || 0) + 1; });
+    return c;
+  }
+
+  /** Počet za noc, alebo null, keď o nej nie je úplný záznam. */
+  function nightValue(counts, id) {
+    if (id < ran.from) return null;
+    if (counts[id]) return counts[id];
+    return ran.min[id] >= RAN_MIN ? 0 : null;
+  }
+
+  function dayMonth(id) {
+    var d = new Date(id * DAY_MS);
+    return d.getUTCDate() + '. ' + (d.getUTCMonth() + 1) + '.';
+  }
+
+  /** Noc od večera do rána: „15. – 16. 11.“, cez koniec mesiaca „30. 11. – 1. 12.“ */
+  function nightSpan(id) {
+    var a = new Date(id * DAY_MS), b = new Date((id + 1) * DAY_MS);
+    return (a.getUTCMonth() === b.getUTCMonth() ? a.getUTCDate() + '.' : dayMonth(id)) + ' – ' + dayMonth(id + 1);
+  }
+
+  function nightName(id) {
+    var cur = nightId(now());
+    return id === cur ? 'Dnešná noc' : id === cur - 1 ? 'Minulá noc' : 'Noc ' + nightSpan(id);
+  }
+
   /** Noc = od poludnia do poludnia; kým dnes nič nebolo, ukazuje sa minulá. */
   function renderNight() {
     if (!panel.open) return;
-    var noon = new Date(now());
-    if (noon.getHours() < 12) noon.setDate(noon.getDate() - 1);
-    noon.setHours(12, 0, 0, 0);
-    var from = noon.getTime();
-    noon.setDate(noon.getDate() - 1);
-    var prevFrom = noon.getTime();
-    var rows = nights.list.filter(function (x) { return x[0] >= from; });
-    var past = false;
-    if (!rows.length) {
-      rows = nights.list.filter(function (x) { return x[0] >= prevFrom; });
-      past = rows.length > 0;
-    }
-    el.nightTitle.textContent = past ? 'Minulá noc' : 'Dnešná noc';
-    el.nightSummary.textContent = rows.length ? 'Rozsvietené' : 'Zatiaľ sa nesvietilo.';
+    var cur = nightId(now()), today = nightRows(cur), prev = nightRows(cur - 1);
+    var id = hist.sel === null ? (!today.length && prev.length ? cur - 1 : cur) : hist.sel;
+    var rows = nightRows(id);
+    el.mNight.textContent = today.length ? today.length + '× · naposledy ' + fmtTime(minutesOfDay(today[today.length - 1][0]))
+      : prev.length ? 'Minulá noc ' + prev.length + '×' : 'Zatiaľ sa nesvietilo';
+    el.nightTitle.textContent = nightName(id);
     el.nightCount.textContent = rows.length ? rows.length + '×' : '';
-    el.mNight.textContent = rows.length ? rows.length + '× · naposledy ' + fmtTime(minutesOfDay(rows[rows.length - 1][0])) : 'Zatiaľ sa nesvietilo';
+    el.nightSummary.textContent = rows.length ? (id < ran.from ? 'Staršie zobudenia z tejto noci sa neuložili.' : '')
+      : id === cur ? 'Zatiaľ sa nesvietilo.'
+        : nightValue({}, id) === 0 ? 'Ani raz sa nesvietilo.' : 'Bez záznamu.';
     el.nightList.textContent = '';
-    var add = function (cells) {
+    var last = nights.list[nights.list.length - 1];
+    rows.forEach(function (x) {
       var d = document.createElement('div');
       d.className = 'night';
-      cells.forEach(function (c) {
+      [['b', fmtTime(minutesOfDay(x[0]))], ['span', x[2] === 'sound' ? 'zvuk' : 'ťuk'],
+        ['div', nights.open && x === last ? 'svieti' : fmtDuration(x[1] - x[0])]].forEach(function (c) {
         var n = document.createElement(c[0]);
         n.textContent = c[1];
         d.appendChild(n);
       });
       el.nightList.appendChild(d);
-    };
-    var last = nights.list[nights.list.length - 1];
-    rows.forEach(function (x) {
-      add([['b', fmtTime(minutesOfDay(x[0]))], ['span', x[2] === 'sound' ? 'zvuk' : 'ťuk'],
-        ['div', nights.open && x === last ? 'svieti' : fmtDuration(x[1] - x[0])]]);
     });
+    if (panel.page === 'pgNight') renderHistory(cur, id);
+  }
+
+  function renderHistory(cur, id) {
+    var counts = nightCounts(), n = hist.days;
+    // graf sa posúva po celých obdobiach tak, aby v ňom bola vybraná noc
+    var end = cur - Math.floor((cur - id) / n) * n, start = end - n + 1;
+    hist.first = Math.min(nights.list.length ? nightId(nights.list[0][0]) : cur, cur - 59);
+    el.nightPrev.disabled = id <= hist.first;
+    el.nightNext.disabled = id >= cur;
+    Array.prototype.forEach.call(el.histRange.children, function (b) {
+      b.setAttribute('aria-pressed', String(+b.getAttribute('data-days') === n));
+    });
+
+    var vals = [], max = 0, gap = false;
+    for (var i = start; i <= end; i++) {
+      var v = nightValue(counts, i);
+      if (v === null && i < cur) gap = true;
+      vals.push(v);
+      max = Math.max(max, v || 0);
+    }
+    var step = max <= 4 ? 1 : Math.ceil(max / 4), top = Math.max(2, Math.ceil(max / step)) * step;
+    if (top <= 4 && step === 1) { step = 2; top = top <= 2 ? 2 : 4; }
+    // pri ťahaní prstom sa stĺpce len prefarbia; nové prvky by na iPhone dotyk prerušili
+    var key = [start, end, top, vals.join()].join('|');
+    if (hist.barsAt !== key) {
+      hist.barsAt = key;
+      el.bars.textContent = '';
+      Array.prototype.slice.call(el.chart.querySelectorAll('.grid')).forEach(function (g) { el.chart.removeChild(g); });
+      for (var y = 0; y <= top; y += step) {
+        var g = document.createElement('div'), lab = document.createElement('span');
+        g.className = 'grid';
+        g.style.top = 10 + (1 - y / top) * 102 + 'px'; // 102 px = výška stĺpcov (#chart − okraje #bars)
+        lab.textContent = String(y);
+        g.appendChild(lab);
+        el.chart.insertBefore(g, el.bars);
+      }
+      vals.forEach(function (val, k) {
+        var d = document.createElement('div'), nid = start + k;
+        d.className = 'bar';
+        d.setAttribute('data-night', String(nid));
+        if (val !== null) {
+          var fill = document.createElement('i');
+          fill.style.height = val ? val / top * 100 + '%' : '2px';
+          d.appendChild(fill);
+        }
+        if (n === 7 || (n === 30 ? k % 7 === 3 : k % 14 === 6)) {
+          var t = document.createElement('span');
+          t.textContent = n === 7 ? ['ne', 'po', 'ut', 'st', 'št', 'pi', 'so'][new Date(nid * DAY_MS).getUTCDay()] : dayMonth(nid);
+          d.appendChild(t);
+        }
+        el.bars.appendChild(d);
+      });
+    }
+    Array.prototype.forEach.call(el.bars.children, function (d, k) { d.classList.toggle('sel', start + k === id); });
+    el.chart.setAttribute('aria-label', 'Zobudenia po nociach, ' + dayMonth(start) + ' až ' + dayMonth(end));
+    el.histNote.textContent = dayMonth(start) + ' – ' + dayMonth(end) + (gap ? ' · prázdne = bez záznamu' : '');
+
+    // Dnešná noc sa do priemeru ráta až ráno, dovtedy by ho umelo znižovala.
+    var h = new Date(now()).getHours(), done = h >= 7 && h < 12 ? cur : cur - 1;
+    el.avg.textContent = '';
+    AVG_AGO.forEach(function (a) {
+      var sum = 0, cnt = 0;
+      for (var j = 0; j < AVG_NIGHTS; j++) {
+        var w = nightValue(counts, done - a[0] - j);
+        if (w !== null) { sum += w; cnt++; }
+      }
+      var box = document.createElement('div'), b = document.createElement('b');
+      b.textContent = cnt >= AVG_MIN_NIGHTS ? fmtDec(sum / cnt) : '–';
+      box.appendChild(b);
+      box.appendChild(document.createTextNode(a[1]));
+      el.avg.appendChild(box);
+    });
+  }
+
+  function selectNight(id) {
+    hist.sel = clamp(id, hist.first, nightId(now()));
+    renderNight();
+  }
+
+  function bindHistory() {
+    var shown = function () { return +el.bars.querySelector('.sel').getAttribute('data-night'); };
+    el.nightPrev.addEventListener('click', function () { selectNight(shown() - 1); });
+    el.nightNext.addEventListener('click', function () { selectNight(shown() + 1); });
+    Array.prototype.forEach.call(el.histRange.children, function (b) {
+      b.addEventListener('click', function () { hist.days = +b.getAttribute('data-days'); renderNight(); });
+    });
+    el.bars.addEventListener('click', function (e) {
+      var d = e.target;
+      while (d !== el.bars && !d.hasAttribute('data-night')) d = d.parentNode;
+      if (d !== el.bars) selectNight(+d.getAttribute('data-night'));
+    });
+    // Ťahanie prstom po grafe: tenké stĺpce sa ťukom trafia ťažko.
+    el.bars.addEventListener('touchmove', function (e) {
+      var r = el.bars.getBoundingClientRect(), n = el.bars.children.length;
+      if (!e.touches.length || !r.width) return;
+      var k = clamp(Math.floor((e.touches[0].clientX - r.left) / r.width * n), 0, n - 1);
+      var id = +el.bars.children[k].getAttribute('data-night');
+      if (id !== shown()) selectNight(id);
+    }, { passive: true });
   }
 
   // ---------- Hlásenia na ploche ----------
@@ -1990,6 +2204,7 @@
   /** Obrazovka nastavení; prázdne id = úvod s dlaždicami. */
   function showPage(id) {
     panel.page = id;
+    hist.sel = null;
     el.menu.hidden = !!id;
     el.panelBack.hidden = !id;
     PAGES.forEach(function (p) { el[p].hidden = p !== id; });
@@ -2184,6 +2399,7 @@
     bindHood();
     bindMonitor();
     bindPair();
+    bindHistory();
     el.panelBack.addEventListener('click', function () { showPage(''); });
     Array.prototype.forEach.call(el.menu.children, function (tile) {
       tile.addEventListener('click', function () { showPage(tile.getAttribute('data-page')); });
@@ -4163,7 +4379,7 @@
       'minDown', 'minUp', 'minutesVal', 'soundToggle', 'soundToggleVal', 'micStatus', 'levelVal',
       'meterFill', 'meterMark', 'accFill', 'soundHit', 'soundReason', 'unmute', 'diag', 'soundTest', 'countdown', 'clock', 'bigClock', 'micWarn', 'log', 'hoodBtn', 'hoodSub', 'hoodToggle', 'hoodToggleVal', 'hoodDetails', 'hoodDown', 'hoodUp', 'hoodMinVal', 'soundDetails', 'soundTime', 'soundOffNote', 'listenBtn', 'threshold', 'thresholdVal', 'durDown', 'durUp', 'durVal', 'calibrate',
       'fromDown', 'fromUp', 'fromVal', 'toDown', 'toUp', 'toVal', 'lockInfo', 'testLight', 'closePanel',
-      'micStart', 'winNote', 'lastLight', 'nightTitle', 'nightSummary', 'nightCount', 'nightList', 'copyLog', 'version',
+      'micStart', 'winNote', 'lastLight', 'nightTitle', 'nightSummary', 'nightCount', 'nightList', 'nightPrev', 'nightNext', 'histRange', 'chart', 'bars', 'histNote', 'avg', 'copyLog', 'version',
       'panelBack', 'panelTitle', 'menu', 'micAlertText', 'micTip', 'mSound', 'mLight', 'mMon', 'mHood', 'mNight', 'mHelp',
       'pgSound', 'pgLight', 'pgMon', 'pgHood', 'pgNight', 'pgHelp', 'monBadge', 'monBadgeRole', 'monBadgeDot', 'monBadgeWho', 'roleChild', 'roleParent', 'roleParentVal', 'roleOff', 'monSwap', 'monNote', 'monSteps', 'monRoles', 'monPair', 'monScan', 'monPaste', 'monHomeNote', 'monFirstNote',
       'pair', 'pairTitle', 'pairClose', 'inviteBox', 'monQr', 'monCopy', 'monReset', 'scanBox', 'scanVideo', 'scanNote', 'scanPhoto', 'scanFile',
@@ -4174,6 +4390,7 @@
 
     loadSettings();
     loadNights();
+    loadRan();
     monLoad();
     el.version.textContent = 'Verzia ' + APP_VERSION;
     el.mHelp.textContent = 'Verzia ' + APP_VERSION + ' · tipy pre telefón';
@@ -4208,6 +4425,7 @@
     if (mon.parent) { par.note = note; initParent(); return; }
     hoodPreload();
     renderHood();
+    setInterval(countRun, 20 * 1000);
 
     watchMicPermission();
     // Mikrofón skúsiť spustiť hneď; ak prehliadač chce ťuk, ukáže sa výzva.
@@ -4249,6 +4467,7 @@
     qrMatrix: qrMatrix,
     clamp: clamp,
     requestLight: requestLight,
+    reloadNights: function () { loadNights(); loadRan(); },
     registerTrigger: registerTrigger,
     getState: function () {
       return {
