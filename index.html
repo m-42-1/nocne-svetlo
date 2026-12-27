@@ -21,6 +21,9 @@
     --txt-hi: #f07c00;   /* názvy, hodnoty a ovládanie: 5,8:1 na --ctl */
     /* Nočná obrazovka zámerne takmer čierna (viď design-decisions.md). */
     --night-txt: #7a2e00;
+    /* Tlmené texty noci a počúvania, od najtmavšieho. Farbu nepíš priamo k prvku, inak pri červenom svetle ostane oranžová. */
+    --n1: #220a00; --n2: #3a1500; --n3: #4a1a00; --n4: #5a2000; --n5: #6a2600; --n6: #a03a00; --n7: #b04400; --n7a: #b0440026;
+    --track: #1a0800; --alarm: #ff5a00;
     /* Vrstvy plôch, od najtmavšej. Plochu oddeľuje výplň, nie obrys. */
     --well: #0d0400;     /* priehlbina v karte: stupnica, dráha prepínača a výberu */
     --card: #220b00;     /* karta: čo k sebe patrí */
@@ -31,12 +34,23 @@
     --main-txt: #ffb000; /* 5,2:1 na --main */
     --acc: #ff5a00;
   }
+  /* Červené svetlo = červená celá appka. Rovnaký jas ako oranžové tóny hore, bez modrej zložky. */
+  body.red, body.red #parent.calm, body.red #parent.alarm {
+    --txt: #ff2800; --txt-hi: #ff4400; --night-txt: #8f0d00; --well: #120200; --card: #2a0400; --ctl: #3c0500; --press: #620900; --line: #460600;
+    --main: #4c0600; --main-txt: #ff4a00; --acc: #ff1000; --off: #a40f00; --fill: #690900; --bar: #c01100; --thumb: #ff4400;
+    --n1: #290400; --n2: #460600; --n3: #570800; --n4: #690900; --n5: #7b0b00; --n6: #b71000; --n7: #cd1200; --n7a: #cd120026;
+    --track: #210300; --alarm: #ff2a00;
+  }
+  /* Tmavá červená sa od ovládačov takmer nelíši, preto je vybraná možnosť pri počúvaní svetlá s tmavým textom. */
+  body.red #parent.calm { --main: #f02000; --main-txt: #120200; --thumb: #120200; }
   /* Farby nastavení, párovania a obrazovky rodiča pred počúvaním: úplne čierne pozadie, krémový text
-     a jediná farba, oranžová nočného svetla. Svieti ňou len to, čo práve beží, je vybrané alebo je hlavná akcia. */
+     a jediná farba, tá, ktorou svieti nočné svetlo (oranžová alebo červená). Svieti ňou len to, čo práve beží, je vybrané alebo je hlavná akcia. */
   #panel, #parent, #pair {
     --page: #000; --txt: #bfaea4; --txt-hi: #ffefe4; --well: #0c0908; --card: #1e1916; --ctl: #372d28; --press: #51433b; --line: #372d28;
-    --off: #a39389; --main: #ff5a00; --main-txt: #1a0800; --bar: #a8440f; --fill: #a8440f;
+    --off: #a39389; --thumb: #ffefe4; --main: #ff5a00; --main-txt: #1a0800; --hot: #ff5a00; --bar: #a8440f; --fill: #a8440f;
   }
+  /* Na červenej je čitateľnejší svetlý text; --hot je jasnejšia červená pre čísla a tenké značky na karte. */
+  body.red #panel, body.red #parent, body.red #pair { --main: #d61400; --main-txt: #fff2ea; --hot: #ff3b24; --bar: #b0200f; --fill: #b0200f; }
   /* Počas počúvania a pri alarme ostávajú pôvodné teplé farby, telefón vtedy svieti celú noc. */
   #parent.calm, #parent.alarm {
     --page: #000; --txt: #dc6400; --txt-hi: #f07c00; --well: #0d0400; --card: #220b00; --ctl: #3c1500; --press: #541e00; --line: #3a1500;
@@ -98,7 +112,7 @@
   /* svh = skutočne viditeľná výška (Safari 15.4+); vh v Safari ráta aj s plochou pod lištami. */
   #bigClock {
     font-size: 36vw; font-size: min(36vw, 70vh); font-size: min(36vw, 70svh);
-    font-weight: 200; color: #220a00;
+    font-weight: 200; color: var(--n1);
   }
   #face { opacity: 0; }
   body[data-light="on"] #bigClock { opacity: 0; }
@@ -110,7 +124,7 @@
     font-size: 20vw; font-size: min(20vw, 22vh); font-size: min(20vw, 22svh);
     font-weight: 300; color: #000; opacity: .5;
   }
-  #clock.lit.dim { color: #b04400; opacity: .6; }
+  #clock.lit.dim { color: var(--n7); opacity: .6; }
   #countdown {
     margin-top: 5vh; margin-top: 5svh; height: 1em;
     font-size: 25vw; font-size: min(25vw, 28vh); font-size: min(25vw, 28svh);
@@ -122,7 +136,7 @@
   body:not(.hood-on) #clock { font-size: 25vw; font-size: min(25vw, 27.5vh); font-size: min(25vw, 27.5svh); }
   body:not(.hood-on) #countdown { font-size: 31.25vw; font-size: min(31.25vw, 35vh); font-size: min(31.25vw, 35svh); }
   #countdown.show { opacity: .9; }
-  #countdown.dim { color: #b04400; }
+  #countdown.dim { color: var(--n7); }
   #countdown.dim.show { opacity: .9; }
   #countdownCap {
     margin-top: 8px;
@@ -131,7 +145,7 @@
     transition: opacity 600ms ease;
   }
   #countdown.show + #countdownCap { opacity: .5; }
-  #countdown.dim + #countdownCap { color: #b04400; }
+  #countdown.dim + #countdownCap { color: var(--n7); }
   @media (orientation: landscape) {
     #hint { bottom: 14px; }
   }
@@ -150,9 +164,9 @@
   body[data-light="on"] #listenBtn { color: #00000080; }
   body[data-light="on"] #listenBtn.temp { color: #00000099; }
   body[data-light="on"] #listenBtn.bad { color: #000000cc; }
-  body.dim-light[data-light="on"] .msg, body.dim-light[data-light="on"] #micWarn { color: #b04400; }
-  body.dim-light[data-light="on"] #listenBtn { color: #7a2e00; }
-  body.dim-light[data-light="on"] #listenBtn.bad { color: #b04400; }
+  body.dim-light[data-light="on"] .msg, body.dim-light[data-light="on"] #micWarn { color: var(--n7); }
+  body.dim-light[data-light="on"] #listenBtn { color: var(--night-txt); }
+  body.dim-light[data-light="on"] #listenBtn.bad { color: var(--n7); }
   /* nad otvoreným panelom je toast obsah na čítanie → plný kontrast */
   body.panel-open[data-light] .msg { color: var(--txt-hi); }
   /* výzva mikrofónu je na tom istom mieste ako popisok odpočtu */
@@ -167,7 +181,7 @@
   }
   @media (max-height: 260px) { #lastLight { bottom: 8px; } } /* naležato s lištami Safari */
   body[data-light="on"] #lastLight { opacity: 1; }
-  body.dim-light #lastLight { color: #b04400; }
+  body.dim-light #lastLight { color: var(--n7); }
   body.mic-warn[data-light] #lastLight { opacity: 0; } /* výzva mikrofónu má prednosť */
   @media (orientation: portrait) {
     #lastLight { left: 0; right: 0; bottom: auto; text-align: center; top: 14px; top: calc(14px + env(safe-area-inset-top)); }
@@ -179,12 +193,12 @@
     bottom: 8px; bottom: max(8px, env(safe-area-inset-bottom));
     min-height: 44px; min-width: 44px; padding: 0 12px;
     background: transparent; border: 0;
-    color: #3a1500; font-size: 13px;
+    color: var(--n2); font-size: 13px;
   }
-  #listenBtn:active { background: transparent; color: #5a2000; }
+  #listenBtn:active { background: transparent; color: var(--n4); }
   /* ● počúva · ◐ dočasne nie (stíšené, mimo okna, digestor) · ○ vypnuté alebo problém – výraznejšie */
-  #listenBtn.temp { color: #4a1a00; }
-  #listenBtn.bad { color: #6a2600; }
+  #listenBtn.temp { color: var(--n3); }
+  #listenBtn.bad { color: var(--n5); }
 
   #panel {
     position: fixed; top: 0; right: 0; bottom: 0; left: 0;
@@ -227,7 +241,7 @@
   #panelBack { display: flex; align-items: center; justify-content: center; width: 48px; padding: 0; margin-right: 12px; }
   #panelBack:before { margin-left: 4px; transform: rotate(-135deg); }
 
-  /* Úvod nastavení: malý názov, veľká hodnota, pod ňou podrobnosť. Zvuk je cez celú šírku; čo práve beží, svieti oranžovo. */
+  /* Úvod nastavení: malý názov, veľká hodnota, pod ňou podrobnosť. Zvuk je cez celú šírku; čo práve beží, svieti farbou svetla. */
   #panel > #menu:not([hidden]) {
     flex: 1 0 auto; max-height: 640px; display: grid; grid-gap: 8px; padding: 8px 0 0;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(136px, 1fr) minmax(136px, 1fr) auto;
@@ -288,14 +302,14 @@
   .bar { position: relative; flex: 1 1 0; min-width: 0; }
   .bar i { position: absolute; left: 50%; bottom: 0; width: 24px; max-width: 75%; transform: translateX(-50%); background: var(--bar); border-radius: 6px 6px 2px 2px; }
   .bar.sel { background: var(--ctl); border-radius: 8px 8px 0 0; }
-  .bar.sel i { background: var(--main); }
+  .bar.sel i { background: var(--hot); }
   .bar span { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); padding-top: 3px; font-size: 12px; line-height: 16px; white-space: nowrap; }
   .bar.sel span { color: var(--txt-hi); }
   .avg { display: flex; margin: 0; }
   .avg div { flex: 1 1 0; min-width: 0; padding: 0 6px 0 0; font-size: 12px; line-height: 1.25; }
   .avg div:first-child { color: var(--txt-hi); }
   .avg b { display: block; margin-bottom: 4px; font-size: 26px; font-weight: 700; letter-spacing: -.03em; line-height: 1; color: var(--txt-hi); }
-  .avg div:first-child b { color: var(--main); }
+  .avg div:first-child b { color: var(--hot); }
   #avgTitle { margin: 0 0 14px; }
   .card.pad > * { background: none; border-radius: 0; margin-top: 0; }
   .card.pad > .small { margin: 0; }
@@ -346,7 +360,6 @@
   .seg button:first-child { border-radius: 24px 8px 8px 24px; }
   .seg button:last-child { border-radius: 8px 24px 24px 8px; }
   .seg button[aria-pressed="true"] { background: var(--main); color: var(--main-txt); font-weight: 700; border-radius: 24px; }
-  #colRed[aria-pressed="true"] { background: #b81400; color: var(--txt-hi); }
   .seg button[aria-pressed="true"]:before { content: "\2713\00a0"; }
   #pSettings .seg button:before, #histRange button:before { content: none; } /* tri možnosti: so znakom ✓ sa na úzky displej nezmestia */
   .wide { width: 100%; min-height: 56px; margin-bottom: 8px; border-radius: 28px; font-weight: 600; }
@@ -406,7 +419,7 @@
     background: var(--well); overflow: hidden;
   }
   #meterFill { position: absolute; top: 0; bottom: 0; left: 0; width: 0; background: var(--fill); }
-  #meterFill.over { background: var(--main); }
+  #meterFill.over { background: var(--hot); }
 
   #lasts { position: relative; overflow: hidden; }
   /* Hlasitosť v izbe a limit na jednej stupnici −80 až −30 dB: posuvník −65 až −35 dB leží na jej 30 až 90 %. */
@@ -419,7 +432,7 @@
   }
   .hint { margin: 8px 0 6px; font-size: 14px; }
 
-  #accFill { position: absolute; left: 0; bottom: 0; width: 0; height: 4px; background: var(--main); }
+  #accFill { position: absolute; left: 0; bottom: 0; width: 0; height: 4px; background: var(--hot); }
   #soundReason, #soundHit { color: var(--txt-hi); }
   #diag, #log {
     font-size: 12px; color: var(--txt-hi); word-break: break-word;
@@ -428,7 +441,7 @@
   #diag { opacity: .8; }
   #log { white-space: pre-wrap; font-variant-numeric: tabular-nums; }
   #unmute, #micStart { display: none; }
-  #micStart { margin: 0; background: var(--main-txt); }
+  #micStart { margin: 0; background: var(--well); }
   .hint-row { display: flex; justify-content: space-between; margin: 10px 0 4px; font-size: 14px; color: var(--txt); }
   #levelVal { color: var(--txt-hi); font-variant-numeric: tabular-nums; }
   /* Dva stĺpce na šírku; na výšku jeden (bez flex gap – Safari 15). */
@@ -439,7 +452,7 @@
     position: fixed; left: 0; right: 0; z-index: 4; pointer-events: none;
     bottom: 60px; bottom: calc(60px + env(safe-area-inset-bottom));
     text-align: center; font-size: 15px; letter-spacing: .12em; text-transform: uppercase;
-    color: #6a2600; opacity: 0; transition: opacity 600ms ease;
+    color: var(--n5); opacity: 0; transition: opacity 600ms ease;
   }
   #micWarn.show { opacity: 1; }
   /* Tlačidlo digestora – len pri svetle; ≥ 20 % plochy (naležato vpravo, na výšku dole). */
@@ -455,9 +468,9 @@
   }
   body[data-light="on"] #hoodBtn.enabled { display: flex; }
   #hoodBtn:active { background: #0000001a; }
-  #hoodBtn.dim { color: #b04400; opacity: .8; }
+  #hoodBtn.dim { color: var(--n7); opacity: .8; }
   #hoodBtn.playing { background: #00000026; opacity: .75; }
-  #hoodBtn.dim.playing { background: #b0440026; opacity: .9; }
+  #hoodBtn.dim.playing { background: var(--n7a); opacity: .9; }
   #hoodBtn svg { width: 38%; max-width: 96px; height: auto; fill: currentColor; margin-bottom: 8px; }
   #hoodBtn.playing .fan { transform-origin: 24px 24px; animation: hoodspin .6s linear infinite; }
   @keyframes hoodspin { to { transform: rotate(360deg); } }
@@ -503,11 +516,11 @@
     display: none; position: fixed; z-index: 4; pointer-events: none; white-space: nowrap;
     left: 20px; left: max(20px, env(safe-area-inset-left));
     top: 14px; top: calc(14px + env(safe-area-inset-top));
-    font-size: 13px; color: #4a1a00;
+    font-size: 13px; color: var(--n3);
   }
   body.mon-on #monBadge { display: block; }
   body[data-light="on"] #monBadge { color: #000000b3; }
-  body.dim-light[data-light="on"] #monBadge { color: #b04400; }
+  body.dim-light[data-light="on"] #monBadge { color: var(--n7); }
   @media (orientation: portrait) {
     #monBadge { top: auto; bottom: 22px; bottom: calc(14px + max(8px, env(safe-area-inset-bottom))); }
     /* na výšku pod seba, vpravo dole je prepínač zvuku */
@@ -531,7 +544,7 @@
   .card.acts > #monScan.main { min-height: 72px; font-size: 20px; font-weight: 700; letter-spacing: -.015em; background: var(--main); color: var(--main-txt); }
   .steps { margin: 0; padding: 16px 16px 16px 38px; }
   .steps li + li { margin-top: 8px; }
-  .steps li::marker { color: var(--main); font-weight: 700; }
+  .steps li::marker { color: var(--hot); font-weight: 700; }
   .steps b { color: var(--txt-hi); font-weight: 600; }
 
   #parent {
@@ -548,7 +561,7 @@
   #parent .big { min-height: 112px; margin: 12px 0; border-radius: 36px; font-size: 26px; letter-spacing: -.02em; line-height: 1.1; font-weight: 700; background: var(--main); color: var(--main-txt); }
   #pPushOn { margin: 12px 0; }
   /* Úloha telefónu je vždy hore: ktorý je tento a ktorý je pri dieťati. */
-  #parent #pRole { margin-bottom: 24px; font-size: 15px; text-align: center; color: #a03a00; }
+  #parent #pRole { margin-bottom: 24px; font-size: 15px; text-align: center; color: var(--n6); }
   #pRole b { display: block; font-size: 18px; font-weight: 600; }
   #pToChild { margin: 12px 0 0; }
   #parent #pToChildNote { margin: 6px 16px 12px; text-align: center; }
@@ -565,20 +578,20 @@
   #pKid:before { content: "\25CB\00a0"; }
   #pKid.up:before { content: "\25CF\00a0"; }
   #pRun { text-align: center; }
-  #pRun > .meter { background: #1a0800; } /* na čiernej, nie v karte */
-  #pClock { font-size: 56px; font-weight: 200; font-variant-numeric: tabular-nums; color: #4a1a00; margin: 4vh 0 3vh; }
+  #pRun > .meter { background: var(--track); } /* na čiernej, nie v karte */
+  #pClock { font-size: 56px; font-weight: 200; font-variant-numeric: tabular-nums; color: var(--n3); margin: 4vh 0 3vh; }
   /* Beh v noci: takmer čierna obrazovka, len tlmené písmo. */
-  #pState { font-size: 26px; font-weight: 600; color: #a03a00; }
-  #pWhy { min-height: 44px; margin: 8px 0 20px; font-size: 16px; color: #a03a00; }
-  #pFill { position: absolute; top: 0; bottom: 0; left: 0; width: 0; background: #5a2000; }
-  #pFill.over { background: #a03a00; }
+  #pState { font-size: 26px; font-weight: 600; color: var(--n6); }
+  #pWhy { min-height: 44px; margin: 8px 0 20px; font-size: 16px; color: var(--n6); }
+  #pFill { position: absolute; top: 0; bottom: 0; left: 0; width: 0; background: var(--n4); }
+  #pFill.over { background: var(--n6); }
   #pMark { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--acc); }
-  #pMore, #pStop, #pSwap { display: block; width: 100%; margin-top: 12px; background: transparent; color: #a03a00; }
+  #pMore, #pStop, #pSwap { display: block; width: 100%; margin-top: 12px; background: transparent; color: var(--n6); }
   #pWarn { font-size: 14px; }
   #pWarn:empty { display: none; }
   #pSettings { text-align: left; padding-top: 8px; }
   #pTopic { word-break: break-all; color: var(--txt-hi); -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
-  #parent.alarm { background: #ff5a00; color: #000; }
+  #parent.alarm { background: var(--alarm); color: #000; }
   #parent.alarm h1, #parent.alarm p, #parent.alarm #pClock, #parent.alarm #pState, #parent.alarm #pWhy { color: #000; }
   #parent.alarm #pState { font-size: 34px; }
   #parent.alarm #pMute { margin-top: 20px; min-height: 72px; font-size: 20px; }
@@ -586,7 +599,7 @@
   /* kým sa nepočúva, je úloha telefónu v karte; počas počúvania ostáva obrazovka takmer čierna */
   #parent:not(.alarm) > #pRole.idle { padding: 14px; background: var(--card); border-radius: 24px; color: var(--txt-hi); }
   #pOthers .wide, #pRunScan { margin: 12px 0 0; }
-  #parent:not(.alarm) #pOthers .wide { background: var(--card); color: #a03a00; } /* počas počúvania tlmené ako ostatné */
+  #parent:not(.alarm) #pOthers .wide { background: var(--card); color: var(--n6); } /* počas počúvania tlmené ako ostatné */
   #parent.alarm #pSettings { color: var(--txt); background: #000; padding: 16px; border-radius: 28px; }
   #parent.alarm #pSettings p { color: var(--txt); }
   #parent #pSettings p { margin: 0 16px 12px; }
@@ -1003,7 +1016,7 @@
   try { if (window.top !== window.self) return; } catch (e) { return; }
 
   // ---------- Konštanty ----------
-  var APP_VERSION = '4.1';
+  var APP_VERSION = '4.2';
   var STORAGE_KEY = 'nocne-svetlo-v1';
   var SETTINGS_VERSION = 7;
   var COLORS = { orange: '#FF5A00', red: '#FF1000' };
@@ -1800,7 +1813,7 @@
     light.on = true;
     light.source = source;
     document.body.setAttribute('data-light', 'on');
-    el.light.style.background = COLORS[settings.color];
+    applyColor();
     setLayer(settings.intensity / 100, fadeMs);
     scheduleOff();
     if (!test) {
@@ -2777,13 +2790,17 @@
     el.micStatus.textContent = s;
   }
 
+  /** Farba svetla je aj farbou celej appky (tokeny pri body.red v CSS). */
+  function applyColor() {
+    el.light.style.background = COLORS[settings.color];
+    document.body.classList.toggle('red', settings.color === 'red');
+  }
+
   function changed() {
     saveSettings();
     triggers.forEach(function (t) { if (t.onSettings) t.onSettings(); });
-    if (light.on) {
-      el.light.style.background = COLORS[settings.color];
-      setLayer(settings.intensity / 100, 300);
-    }
+    applyColor();
+    if (light.on) setLayer(settings.intensity / 100, 300);
     if (hood.playing && !settings.hoodEnabled) hoodStop(HOOD_FADE_END_S, 'vypnutý v nastaveniach');
     renderTone();
     renderCountdown();
@@ -5055,7 +5072,7 @@
   function drawQr(canvas, text) {
     var m = qrMatrix(text), c = canvas.getContext('2d'), n = m.length + 8;
     var s = Math.floor(canvas.width / n), o = Math.floor((canvas.width - s * n) / 2) + 4 * s;
-    c.fillStyle = '#ff9000';
+    c.fillStyle = settings.color === 'red' ? '#ff8066' : '#ff9000'; // svetlá, aby ju foťák prečítal
     c.fillRect(0, 0, canvas.width, canvas.height);
     c.fillStyle = '#000';
     m.forEach(function (row, y) { row.forEach(function (on, x) { if (on) c.fillRect(o + x * s, o + y * s, s, s); }); });
@@ -5087,7 +5104,7 @@
     el.mHelp.textContent = 'Verzia ' + APP_VERSION + ' · tipy pre telefón';
     snd.state = micWanted() ? 'waiting' : 'off';
     document.body.setAttribute('data-light', 'off');
-    el.light.style.background = COLORS[settings.color];
+    applyColor();
     document.body.classList.toggle('on-android', ANDROID);
     document.body.classList.toggle('home-app', HOME_APP);
     el.micTip.textContent = MIC_ALLOW;
