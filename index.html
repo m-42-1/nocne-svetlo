@@ -710,6 +710,7 @@
         <p class="small" id="histNote"></p>
         <h2 id="avgTitle">Priemer za noc (vždy 7 nocí)</h2>
         <div class="avg" id="avg"></div>
+        <p class="small" id="histSince"></p>
       </div>
       <div>
         <div class="pager">
@@ -868,7 +869,7 @@
   try { if (window.top !== window.self) return; } catch (e) { return; }
 
   // ---------- Konštanty ----------
-  var APP_VERSION = '3.5';
+  var APP_VERSION = '3.5.1';
   var STORAGE_KEY = 'nocne-svetlo-v1';
   var SETTINGS_VERSION = 7;
   var COLORS = { orange: '#FF5A00', red: '#FF1000' };
@@ -1108,13 +1109,76 @@
   function loadNights() {
     var v = null;
     try { v = JSON.parse(window.localStorage.getItem(NIGHT_KEY) || '[]'); } catch (e) { v = null; }
+    nights.list = cleanNights(v);
+  }
+
+  /** Len platné záznamy najviac NIGHT_KEEP_DAYS staré. */
+  function cleanNights(v) {
     var t = now();
-    nights.list = (Array.isArray(v) ? v : []).filter(function (x) {
-      return Array.isArray(x) && typeof x[0] === 'number' && typeof x[1] === 'number' && x[0] <= t;
+    return (Array.isArray(v) ? v : []).filter(function (x) {
+      return Array.isArray(x) && typeof x[0] === 'number' && typeof x[1] === 'number' && x[0] <= t && x[0] > t - NIGHT_KEEP_DAYS * DAY_MS;
     }).map(function (x) {
       // stránka sa načítala počas svietenia → uložený je len plánovaný koniec
       return [x[0], clamp(x[1], x[0], t), x[2] === 'sound' ? 'sound' : 'manual'];
     });
+  }
+
+  // Druhá kópia histórie v databáze telefónu (IndexedDB). Záznamy sa do nej len pridávajú, nikdy sa nemažú,
+  // takže prežije poškodené či neuložené localStorage aj chvíľu zle nastavený dátum. Pri štarte sa obe kópie zlúčia.
+  var copy = { db: null };
+
+  function copyPut(store, key, value) {
+    if (!copy.db) return;
+    try { copy.db.transaction(store, 'readwrite').objectStore(store).put(value, key); } catch (e) { copy.db = null; }
+  }
+
+  function copyNight(x) { if (x) copyPut('zobudenia', x[0], x.slice()); }
+
+  function copyRan() { copyPut('beh', 'beh', { from: ran.from, min: Object.assign({}, ran.min) }); }
+
+  function openCopy() {
+    // prehliadač nech údaje pri nedostatku miesta nemaže (Safari 17+; pri appke z plochy to povoľuje sám)
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().then(noop, noop); } catch (e) { /* nič */ }
+    var req;
+    try { req = window.indexedDB.open('nocne-svetlo', 1); } catch (e) { return; }
+    req.onupgradeneeded = function () {
+      req.result.createObjectStore('zobudenia');
+      req.result.createObjectStore('beh');
+    };
+    req.onerror = function () { logEvent('Druhá kópia histórie nejde otvoriť'); };
+    req.onsuccess = function () {
+      var db = req.result, list = [], beh = null;
+      db.onversionchange = function () { db.close(); copy.db = null; };
+      db.onclose = function () { copy.db = null; };
+      try {
+        var tx = db.transaction(['zobudenia', 'beh'], 'readonly');
+        tx.objectStore('zobudenia').getAll().onsuccess = function (e) { list = e.target.result; };
+        tx.objectStore('beh').get('beh').onsuccess = function (e) { beh = e.target.result; };
+        tx.oncomplete = function () { copy.db = db; mergeCopy(list, beh); };
+      } catch (e) { logEvent('Druhá kópia histórie nejde prečítať'); }
+    };
+  }
+
+  function mergeCopy(list, beh) {
+    var have = {}, saved = {};
+    nights.list.forEach(function (x) { have[x[0]] = true; });
+    list.forEach(function (x) { if (Array.isArray(x)) saved[x[0]] = true; });
+    var missing = cleanNights(list).filter(function (x) { return !have[x[0]]; });
+    nights.list.forEach(function (x) { if (!saved[x[0]]) copyNight(x); });
+    if (missing.length) {
+      nights.list = nights.list.concat(missing).sort(function (a, b) { return a[0] - b[0]; });
+      saveNights();
+      logEvent('História obnovená z druhej kópie: ' + missing.length + ' zobudení');
+    }
+    if (beh && typeof beh === 'object' && beh.min && typeof beh.min === 'object') {
+      if (typeof beh.from === 'number') ran.from = Math.max(ran.from, beh.from);
+      Object.keys(beh.min).forEach(function (k) {
+        if (typeof beh.min[k] === 'number') ran.min[k] = Math.max(ran.min[k] || 0, beh.min[k]);
+      });
+    }
+    saveRan();
+    renderNight();
+    renderLastLight();
   }
 
   var DAY_MS = 24 * 60 * 60 * 1000;
@@ -1146,6 +1210,7 @@
     Object.keys(ran.min).forEach(function (k) { if (+k < old) delete ran.min[k]; });
     ran.unsaved = 0;
     try { window.localStorage.setItem(RAN_KEY, JSON.stringify({ from: ran.from, min: ran.min })); } catch (e) { /* ostane v pamäti */ }
+    copyRan();
   }
 
   function countRun() {
@@ -1169,6 +1234,7 @@
     nights.list = nights.list.filter(function (x) { return x[0] > t - NIGHT_KEEP_DAYS * DAY_MS; });
     nights.open = true;
     saveNights();
+    copyNight(nights.list[nights.list.length - 1]);
   }
 
   function nightEnd() {
@@ -1177,6 +1243,7 @@
     var last = nights.list[nights.list.length - 1];
     last[1] = Math.max(last[0], now());
     saveNights();
+    copyNight(last);
   }
 
   function fmtAgo(ms) {
@@ -1309,6 +1376,8 @@
     Array.prototype.forEach.call(el.bars.children, function (d, k) { d.classList.toggle('sel', start + k === id); });
     el.chart.setAttribute('aria-label', 'Zobudenia po nociach, ' + dayMonth(start) + ' až ' + dayMonth(end));
     el.histNote.textContent = dayMonth(start) + ' – ' + dayMonth(end) + (gap ? ' · prázdne = bez záznamu' : '');
+
+    el.histSince.textContent = nights.list.length ? 'V tomto telefóne od ' + dayMonth(nightId(nights.list[0][0])) + ' · spolu ' + nights.list.length + '×' : '';
 
     // Dnešná noc sa do priemeru ráta až ráno, dovtedy by ho umelo znižovala.
     var h = new Date(now()).getHours(), done = h >= 7 && h < 12 ? cur : cur - 1;
@@ -4379,7 +4448,7 @@
       'minDown', 'minUp', 'minutesVal', 'soundToggle', 'soundToggleVal', 'micStatus', 'levelVal',
       'meterFill', 'meterMark', 'accFill', 'soundHit', 'soundReason', 'unmute', 'diag', 'soundTest', 'countdown', 'clock', 'bigClock', 'micWarn', 'log', 'hoodBtn', 'hoodSub', 'hoodToggle', 'hoodToggleVal', 'hoodDetails', 'hoodDown', 'hoodUp', 'hoodMinVal', 'soundDetails', 'soundTime', 'soundOffNote', 'listenBtn', 'threshold', 'thresholdVal', 'durDown', 'durUp', 'durVal', 'calibrate',
       'fromDown', 'fromUp', 'fromVal', 'toDown', 'toUp', 'toVal', 'lockInfo', 'testLight', 'closePanel',
-      'micStart', 'winNote', 'lastLight', 'nightTitle', 'nightSummary', 'nightCount', 'nightList', 'nightPrev', 'nightNext', 'histRange', 'chart', 'bars', 'histNote', 'avg', 'copyLog', 'version',
+      'micStart', 'winNote', 'lastLight', 'nightTitle', 'nightSummary', 'nightCount', 'nightList', 'nightPrev', 'nightNext', 'histRange', 'chart', 'bars', 'histNote', 'histSince', 'avg', 'copyLog', 'version',
       'panelBack', 'panelTitle', 'menu', 'micAlertText', 'micTip', 'mSound', 'mLight', 'mMon', 'mHood', 'mNight', 'mHelp',
       'pgSound', 'pgLight', 'pgMon', 'pgHood', 'pgNight', 'pgHelp', 'monBadge', 'monBadgeRole', 'monBadgeDot', 'monBadgeWho', 'roleChild', 'roleParent', 'roleParentVal', 'roleOff', 'monSwap', 'monNote', 'monSteps', 'monRoles', 'monPair', 'monScan', 'monPaste', 'monHomeNote', 'monFirstNote',
       'pair', 'pairTitle', 'pairClose', 'inviteBox', 'monQr', 'monCopy', 'monReset', 'scanBox', 'scanVideo', 'scanNote', 'scanPhoto', 'scanFile',
@@ -4391,6 +4460,7 @@
     loadSettings();
     loadNights();
     loadRan();
+    openCopy();
     monLoad();
     el.version.textContent = 'Verzia ' + APP_VERSION;
     el.mHelp.textContent = 'Verzia ' + APP_VERSION + ' · tipy pre telefón';
