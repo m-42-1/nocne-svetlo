@@ -17,13 +17,18 @@
   :root {
     --bg: #000;
     /* Panel nastavení: text aspoň 4,5:1 na čiernej (WCAG 1.4.3) – stále len teplé tóny bez modrej. */
-    --txt: #d05800;      /* 5,1:1 na #000 */
-    --txt-hi: #e06800;   /* 6,2:1 na #000, 5,9:1 na tlačidle */
+    --txt: #dc6400;      /* bežný text: 5,8:1 na #000, 5,2:1 na --card */
+    --txt-hi: #f07c00;   /* názvy, hodnoty a ovládanie: 5,8:1 na --ctl */
     /* Nočná obrazovka zámerne takmer čierna (viď design-decisions.md). */
     --night-txt: #7a2e00;
-    --line: #2e1100;
-    --btn: #120500;
-    --btn-hi: #2a0e00;   /* tlačidlo vnútri karty, vybraná možnosť; --txt-hi na ňom 5,2:1 */
+    /* Vrstvy plôch, od najtmavšej. Plochu oddeľuje výplň, nie obrys. */
+    --well: #0d0400;     /* priehlbina v karte: stupnica, dráha prepínača a výberu */
+    --card: #220b00;     /* karta: čo k sebe patrí */
+    --ctl: #3c1500;      /* všetko, na čo sa ťuká */
+    --press: #541e00;
+    --line: #3a1500;     /* deliaca čiara v karte */
+    --main: #7a2e00;     /* hlavná akcia a zapnutý stav, najviac jedna väčšia plocha na obrazovke */
+    --main-txt: #ffb000; /* 5,2:1 na --main */
     --acc: #ff5a00;
   }
   html, body {
@@ -125,7 +130,7 @@
   body.panel-open #toast {
     top: auto; bottom: 12px; bottom: max(12px, env(safe-area-inset-bottom));
     width: -webkit-fit-content; width: fit-content; margin: 0 auto;
-    padding: 8px 16px; background: #2a0e00; border-radius: 20px;
+    padding: 8px 16px; background: var(--ctl); border-radius: 20px;
   }
   /* Texty na rozsvietenej ploche: tmavé, na tlmenom svetle oranžové (hnedé by pri strednej intenzite zmizli). */
   body[data-light="on"] .msg, body[data-light="on"] #micWarn { color: #000000cc; }
@@ -190,9 +195,8 @@
     background: #000;
     padding: 8px 0;
     padding-top: max(8px, env(safe-area-inset-top));
-    border-bottom: 1px solid var(--line);
   }
-  h1 { flex: 1 1 auto; font-size: 18px; font-weight: 600; margin: 0; color: var(--txt-hi); }
+  h1 { flex: 1 1 auto; font-size: 20px; font-weight: 600; margin: 0; color: var(--txt-hi); }
   h2 { font-size: 14px; font-weight: 600; color: var(--txt); margin: 0 0 8px; }
   /* šípka: späť v hlavičke, ďalej na dlaždici, dole na rozbaľovacom tipe */
   #panelBack:before, .tile:after, summary:after {
@@ -206,31 +210,34 @@
   #menu { display: grid; grid-template-columns: 1fr; grid-gap: 8px; padding: 12px 0 0; }
   .tile {
     display: flex; align-items: center; text-align: left;
-    min-height: 56px; padding: 4px 16px 4px 12px;
+    min-height: 64px; padding: 8px 16px 8px 12px; background: var(--card);
   }
+  /* ikona na podfarbenom štvorci; výraznejší = funkcia je zapnutá */
   .tile svg {
-    flex: 0 0 auto; width: 26px; height: 26px; margin-right: 12px;
-    fill: none; stroke: var(--txt); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+    flex: 0 0 auto; width: 42px; height: 42px; padding: 9px; margin-right: 12px;
+    background: var(--ctl); border-radius: 10px;
+    fill: none; stroke: var(--txt-hi); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
   }
   .tile svg.big { stroke-width: 3.2; }
+  .tile.on svg { background: var(--main); stroke: var(--main-txt); }
   .tile span { flex: 1 1 auto; min-width: 0; line-height: 1.25; }
-  .tile b { display: block; font-weight: 600; }
+  .tile b { display: block; font-size: 17px; font-weight: 600; }
   .tile small { color: var(--txt); font-size: 14px; }
   .tile:after { margin-left: 8px; }
 
   .page { padding: 12px 0 0; }
-  .card { margin: 0 0 12px; background: var(--btn); border: 1px solid var(--line); border-radius: 12px; }
+  .card { margin: 0 0 12px; background: var(--card); border-radius: 12px; }
   .card:empty { display: none; }
   .card > * + *, .card > div > .item + .item { border-top: 1px solid var(--line); }
   .item { display: flex; align-items: center; justify-content: space-between; min-height: 56px; padding: 6px 12px; }
   .item > span { margin-right: 8px; }
+  .item > span, .rh, .switch, .card > .item { color: var(--txt-hi); }
   .item.block { display: block; padding-top: 10px; }
-  .card button { background: var(--btn-hi); }
-  .card button:active { background: #3a1400; }
+  .card.pad { padding: 12px; }
   .rh { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 4px; }
   .rh b { font-weight: 600; color: var(--txt-hi); white-space: nowrap; margin-left: 8px; }
   /* Zobudenia: graf po nociach, porovnanie priemerov a vybraná noc (naležato vedľa seba). */
-  #histRange { margin-bottom: 8px; }
+  #histRange { margin-bottom: 12px; background: var(--card); }
   #histRange button { font-size: 15px; white-space: nowrap; }
   #chart { position: relative; height: 132px; margin: 0 0 4px 22px; touch-action: pan-y; }
   #chart .grid { position: absolute; left: 0; right: 0; height: 1px; background: var(--line); }
@@ -238,15 +245,17 @@
   #bars { position: absolute; top: 10px; right: 0; bottom: 20px; left: 0; display: flex; }
   .bar { position: relative; flex: 1 1 0; min-width: 0; }
   .bar i { position: absolute; left: 50%; bottom: 0; width: 24px; max-width: 75%; transform: translateX(-50%); background: #a04400; border-radius: 3px 3px 0 0; }
-  .bar.sel { background: var(--btn-hi); }
+  .bar.sel { background: var(--ctl); border-radius: 4px 4px 0 0; }
   .bar.sel i { background: var(--acc); }
   .bar span { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); padding-top: 3px; font-size: 12px; line-height: 16px; white-space: nowrap; }
   .bar.sel span { color: var(--txt-hi); }
-  .avg { display: flex; margin: 0 0 12px; }
-  .avg div { flex: 1 1 0; min-width: 0; padding: 4px 2px; text-align: center; font-size: 12px; line-height: 1.25; }
-  .avg div + div { border-left: 1px solid var(--line); }
+  .avg { display: flex; margin: 0 -4px 12px; }
+  .avg div { flex: 1 1 0; min-width: 0; margin: 0 4px; padding: 8px 2px; border-radius: 8px; text-align: center; font-size: 12px; line-height: 1.25; }
+  .avg div:first-child { background: var(--ctl); }
   .avg b { display: block; font-size: 20px; font-weight: 600; color: var(--txt-hi); }
   #avgTitle { margin-bottom: 4px; }
+  .card.pad > * + * { border-top: 0; }
+  .card.pad > :last-child { margin-bottom: 0; }
   .pager { display: flex; align-items: center; justify-content: space-between; margin: 0 0 8px; }
   .pager button { width: 48px; padding: 0; font-size: 22px; }
   .pager div { text-align: center; color: var(--txt-hi); font-weight: 600; }
@@ -262,7 +271,7 @@
   body.on-android .ios, body:not(.on-android) .android { display: none; }
   body.home-app .safari { display: none; }
   details p { margin: 0; padding: 0 12px 12px; font-size: 14px; }
-  #micAlert { display: none; margin-top: 12px; padding: 12px; border: 2px solid var(--txt-hi); border-radius: 12px; }
+  #micAlert { display: none; margin-top: 12px; padding: 12px; background: var(--ctl); border: 2px solid var(--txt-hi); border-radius: 12px; }
   body.mic-warn #micAlert { display: block; }
   body.mic-warn #micStatus { display: none; } /* to isté už hovorí upozornenie hore */
   #micAlertText { margin: 0 0 8px; color: var(--txt-hi); }
@@ -270,23 +279,23 @@
   .small:empty { display: none; }
   button {
     font: inherit; color: var(--txt-hi);
-    background: var(--btn);
-    border: 1px solid var(--line);
+    background: var(--ctl);
+    border: 0;
     border-radius: 12px;
     min-height: 44px; min-width: 44px;
     padding: 0 12px;
     touch-action: manipulation;
     -webkit-appearance: none; appearance: none;
   }
-  button:active { background: #200a00; }
+  button:active { background: var(--press); }
   #panel:focus { outline: none; }
   button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--txt-hi); outline-offset: 2px; }
   button:disabled { opacity: .6; }
-  .seg { display: flex; }
-  .seg button { flex: 1 1 0; margin-right: 8px; padding: 0 4px; }
-  .seg button:last-child { margin-right: 0; }
+  /* výber z možností: tmavá dráha, vybraná je vyplnená */
+  .seg { display: flex; padding: 4px; background: var(--well); border-radius: 12px; }
+  .seg button { flex: 1 1 0; padding: 0 4px; border-radius: 9px; }
   /* vybraná možnosť: nielen farbou, ale aj fajkou a hrubším písmom */
-  .seg button[aria-pressed="true"] { border-color: var(--txt); background: var(--btn-hi); font-weight: 600; }
+  .seg button[aria-pressed="true"] { background: var(--main); color: var(--main-txt); font-weight: 600; }
   .seg button[aria-pressed="false"] { background: transparent; }
   .seg button[aria-pressed="true"]:before { content: "\2713\00a0"; }
   #pSettings .seg button:before, #histRange button:before { content: none; } /* tri možnosti: so znakom ✓ sa na úzky displej nezmestia */
@@ -301,29 +310,29 @@
     background: transparent;
     touch-action: pan-y;
   }
-  input[type=range]::-webkit-slider-runnable-track { height: 6px; background: var(--line); border-radius: 3px; }
+  input[type=range]::-webkit-slider-runnable-track { height: 6px; background: var(--press); border-radius: 3px; }
   input[type=range]::-webkit-slider-thumb {
     -webkit-appearance: none; appearance: none;
     width: 28px; height: 28px; margin-top: -11px;
-    border-radius: 50%; background: var(--txt); border: 0;
+    border-radius: 50%; background: var(--txt-hi); border: 0;
   }
   .switch {
     width: 100%; display: flex; align-items: center; justify-content: space-between;
-    text-align: left; min-height: 56px; padding: 6px 12px; line-height: 1.25;
+    text-align: left; min-height: 56px; padding: 6px 12px; line-height: 1.25; background: var(--card);
   }
   .switch small { display: block; font-size: 14px; color: var(--txt); }
-  .card > .switch { border-width: 0; background: transparent; }
-  .card > * + .switch { border-top-width: 1px; border-radius: 0 0 12px 12px; }
+  .card > .switch { background: transparent; }
+  .card > * + .switch { border-radius: 0 0 12px 12px; }
   .knob {
     position: relative; flex: 0 0 auto; width: 52px; height: 30px; margin-left: 10px;
-    border-radius: 15px; background: #0d0400; border: 1px solid var(--line);
+    border-radius: 15px; background: var(--well); border: 1px solid var(--press);
   }
   .knob:after {
     content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px;
-    border-radius: 50%; background: #4a1a00; transition: left 150ms ease;
+    border-radius: 50%; background: #8a3800; transition: left 150ms ease;
   }
-  .switch[aria-pressed="true"] .knob { background: #3a1400; border-color: #6a2600; }
-  .switch[aria-pressed="true"] .knob:after { left: 25px; background: #b04400; }
+  .switch[aria-pressed="true"] .knob { background: var(--main); border-color: var(--main); }
+  .switch[aria-pressed="true"] .knob:after { left: 25px; background: var(--main-txt); }
   /* výber úlohy telefónu: ikona, názov, čo robí; vybraná má fajku */
   .role { width: 100%; display: flex; align-items: center; text-align: left; min-height: 64px; padding: 8px 12px; line-height: 1.25; }
   .role svg { flex: 0 0 26px; width: 26px; height: 26px; margin-right: 12px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -332,13 +341,13 @@
   .role small { display: block; font-size: 14px; color: var(--txt); }
   .role:after { content: ""; flex: 0 0 22px; margin-left: 8px; text-align: center; font-size: 20px; }
   .role[aria-pressed="true"]:after { content: "\2713"; }
-  .card > .role { border-width: 0; border-radius: 0; background: transparent; }
-  .card > * + .role { border-top-width: 1px; }
+  .card > .role { border-radius: 0; background: transparent; }
   .card > .role:last-child { border-radius: 0 0 12px 12px; }
-  .card > .role[aria-pressed="true"] { background: #2a0e00; }
+  .card > .role[aria-pressed="true"] { background: var(--main); color: var(--main-txt); }
+  .card > .role[aria-pressed="true"] small { color: var(--main-txt); }
   .meter {
     position: relative; height: 14px; border-radius: 4px;
-    background: #0d0400; border: 1px solid var(--line); overflow: hidden;
+    background: var(--well); overflow: hidden;
   }
   #meterFill { position: absolute; top: 0; bottom: 0; left: 0; width: 0; background: #5a2000; }
   #meterFill.over { background: #a03a00; }
@@ -404,7 +413,7 @@
     /* celý úvod nastavení aj s lištami Safari na jednu obrazovku iPhonu SE */
     .phead { padding: 4px 0; padding-top: max(4px, env(safe-area-inset-top)); }
     #menu { grid-template-columns: 1fr 1fr; padding-top: 8px; }
-    .tile { min-height: 52px; }
+    .tile { min-height: 56px; padding-top: 6px; padding-bottom: 6px; }
     #micWarn { bottom: 14px; }
   }
   /* ---------- Vysielačka ---------- */
@@ -434,11 +443,11 @@
   #pair:focus { outline: none; }
   #pair[hidden], #pair [hidden] { display: none; }
   #monQr { display: block; width: 280px; height: 280px; margin: 12px auto; border-radius: 12px; }
-  #scanView { position: relative; width: 280px; height: 280px; margin: 12px auto; border-radius: 12px; overflow: hidden; background: #0d0400; border: 1px solid var(--line); }
+  #scanView { position: relative; width: 280px; height: 280px; margin: 12px auto; border-radius: 12px; overflow: hidden; background: var(--card); }
   #scanVideo { display: block; width: 100%; height: 100%; object-fit: cover; opacity: .75; }
   #scanNote { min-height: 44px; text-align: center; }
   @media (max-height: 400px) { #monQr, #scanView { width: 244px; height: 244px; margin: 0 auto; } }
-  #monScan.main { min-height: 56px; background: #7a2e00; color: #ffb000; font-weight: 600; }
+  #monScan.main { min-height: 56px; background: var(--main); color: var(--main-txt); font-weight: 600; }
   .steps { margin: 0; padding: 12px 12px 12px 34px; }
   .steps li + li { margin-top: 8px; }
   .steps b { color: var(--txt-hi); font-weight: 600; }
@@ -453,7 +462,7 @@
   #parent > div { max-width: 480px; margin: 0 auto; }
   #parent h1 { font-size: 26px; }
   #parent p { margin: 12px 0; }
-  #parent .big { min-height: 88px; margin: 12px 0; font-size: 22px; font-weight: 600; background: #7a2e00; color: #ffb000; }
+  #parent .big { min-height: 88px; margin: 12px 0; font-size: 22px; font-weight: 600; background: var(--main); color: var(--main-txt); }
   #pPushOn { margin: 12px 0; }
   /* Úloha telefónu je vždy hore: ktorý je tento a ktorý je pri dieťati. */
   #parent #pRole { margin-bottom: 24px; font-size: 15px; text-align: center; color: #a03a00; }
@@ -465,7 +474,7 @@
   .phone small { display: block; font-size: 14px; }
   #phoneName {
     flex: 1 1 auto; width: 100%; min-width: 0; height: 44px; margin: 0; padding: 0 8px;
-    font: inherit; font-size: 17px; color: var(--txt-hi); background: #000; border: 1px solid var(--line); border-radius: 10px;
+    font: inherit; font-size: 17px; color: var(--txt-hi); background: var(--well); border: 1px solid var(--press); border-radius: 10px;
     -webkit-appearance: none; appearance: none; -webkit-user-select: text; user-select: text;
   }
   label.item > span { flex: 0 0 auto; font-size: 15px; }
@@ -473,6 +482,7 @@
   #pKid:before { content: "\25CB\00a0"; }
   #pKid.up:before { content: "\25CF\00a0"; }
   #pRun { text-align: center; }
+  #pRun > .meter { background: #1a0800; } /* na čiernej, nie v karte */
   #pClock { font-size: 56px; font-weight: 200; font-variant-numeric: tabular-nums; color: #4a1a00; margin: 4vh 0 3vh; }
   /* Beh v noci: takmer čierna obrazovka, len tlmené písmo. */
   #pState { font-size: 26px; font-weight: 600; color: #a03a00; }
@@ -480,7 +490,7 @@
   #pFill { position: absolute; top: 0; bottom: 0; left: 0; width: 0; background: #5a2000; }
   #pFill.over { background: #a03a00; }
   #pMark { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--acc); }
-  #pMore, #pStop, #pSwap { display: block; width: 100%; margin-top: 12px; background: transparent; border-color: transparent; color: #a03a00; }
+  #pMore, #pStop, #pSwap { display: block; width: 100%; margin-top: 12px; background: transparent; color: #a03a00; }
   #pWarn { font-size: 14px; }
   #pWarn:empty { display: none; }
   #pSettings { text-align: left; padding-top: 8px; }
@@ -490,7 +500,10 @@
   #parent.alarm #pState { font-size: 34px; }
   #parent.alarm #pMute { margin-top: 20px; min-height: 72px; font-size: 20px; }
   #parent.alarm #pMore, #parent.alarm #pStop, #parent.alarm #pSwap, #parent.alarm #pRole { color: #000; }
+  /* kým sa nepočúva, je úloha telefónu v karte; počas počúvania ostáva obrazovka takmer čierna */
+  #parent:not(.alarm) > #pRole.idle { padding: 12px; background: var(--card); border-radius: 12px; color: var(--txt-hi); }
   #pOthers .wide, #pRunScan { margin: 12px 0 0; }
+  #parent:not(.alarm) #pOthers .wide { background: var(--card); color: #a03a00; } /* počas počúvania tlmené ako ostatné */
   #parent.alarm #pSettings { color: var(--txt); background: #000; padding: 16px; border-radius: 12px; }
   #parent.alarm #pSettings p { color: var(--txt); }
   #parent #pSettings p { margin: 0 0 12px; }
@@ -728,10 +741,14 @@
           <button type="button" data-days="30">Mesiac</button>
           <button type="button" data-days="60">2 mesiace</button>
         </div>
-        <div id="chart" role="img"><div id="bars"></div></div>
-        <p class="small" id="histNote"></p>
-        <h2 id="avgTitle">Priemer za noc (vždy 7 nocí)</h2>
-        <div class="avg" id="avg"></div>
+        <div class="card pad">
+          <div id="chart" role="img"><div id="bars"></div></div>
+          <p class="small" id="histNote"></p>
+        </div>
+        <div class="card pad">
+          <h2 id="avgTitle">Priemer za noc (vždy 7 nocí)</h2>
+          <div class="avg" id="avg"></div>
+        </div>
         <p class="small" id="histSince"></p>
       </div>
       <div>
@@ -895,7 +912,7 @@
   try { if (window.top !== window.self) return; } catch (e) { return; }
 
   // ---------- Konštanty ----------
-  var APP_VERSION = '3.7';
+  var APP_VERSION = '3.8';
   var STORAGE_KEY = 'nocne-svetlo-v1';
   var SETTINGS_VERSION = 7;
   var COLORS = { orange: '#FF5A00', red: '#FF1000' };
@@ -2529,6 +2546,10 @@
     setText(el.mLight, s.minutes + ' min · ' + (s.color === 'red' ? 'červené' : 'oranžové') + ' · ' + s.intensity + ' %');
     setText(el.mMon, !monSupported() ? 'Tento prehliadač ju nepodporuje' : !monReady() ? 'Nespárovaná'
       : !mon.child ? 'Vypnutá' : 'Pri dieťati · ' + (childHeard() ? 'počúva ' + childPeer() : 'nikto nepočúva'));
+    // zapnuté funkcie majú výraznejšiu ikonu
+    [[el.mSound, s.soundEnabled], [el.mMon, mon.child], [el.mHood, s.hoodEnabled]].forEach(function (x) {
+      x[0].parentNode.parentNode.classList.toggle('on', !!x[1]);
+    });
     setText(el.mHood, s.hoodEnabled ? 'Tlačidlo hrá ' + s.hoodMinutes + ' min' : 'Vypnutý');
   }
 
@@ -4508,6 +4529,7 @@
     renderSwap();
     el.pIdle.hidden = par.on;
     el.pRun.hidden = !par.on;
+    el.pRole.className = par.on ? '' : 'idle';
     var broken = !par.on && c.listening;
     el.parent.className = par.alarm && par.on ? 'alarm' : broken ? 'alarm' : '';
     if (!par.on) {
