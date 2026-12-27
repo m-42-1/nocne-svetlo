@@ -483,6 +483,9 @@
   #parent.alarm #pSettings { color: var(--txt); background: #000; padding: 16px; border-radius: 12px; }
   #parent.alarm #pSettings p { color: var(--txt); }
   #parent #pSettings p { margin: 0 0 12px; }
+  /* u rodiča sa z nastavení otvára len história */
+  body.parent-on #panel { z-index: 25; }
+  body.parent-on #panelBack { display: none; }
   body.parent-on #toast, body.pair-open #toast { z-index: 30; color: var(--txt-hi); }
 </style>
 </head>
@@ -775,6 +778,7 @@
       <span>Upozorniť ma, keď počúvanie vypadne<small id="pPushVal"></small></span><span class="knob"></span>
     </button>
     <p class="small" id="pPushNote"></p>
+    <button type="button" class="wide" id="pNights">História zobudení</button>
     <button type="button" class="wide" id="pInvite">Pozvať ďalší telefón</button>
     <button type="button" class="wide" id="pScan">Naskenovať pozvánku</button>
     <button type="button" class="wide" id="pToLight">Vypnúť vysielačku</button>
@@ -869,7 +873,7 @@
   try { if (window.top !== window.self) return; } catch (e) { return; }
 
   // ---------- Konštanty ----------
-  var APP_VERSION = '3.5.1';
+  var APP_VERSION = '3.6';
   var STORAGE_KEY = 'nocne-svetlo-v1';
   var SETTINGS_VERSION = 7;
   var COLORS = { orange: '#FF5A00', red: '#FF1000' };
@@ -911,6 +915,11 @@
   var RAN_FROM_H = 21, RAN_TO_H = 6;     // ráta sa beh v týchto hodinách
   var RAN_MIN = 5 * 60;                  // aspoň toľko minút = noc bez rozsvietenia je naozaj pokojná
   var RAN_SAVE_MIN = 10;
+  var SHARED_KEY = 'nocne-svetlo-spolocne'; // spoločná história spárovaných telefónov
+  var SHARED_CHECK_MS = 30 * 1000;       // ako často sa pozrie, či je čo poslať
+  var SHARED_POLL_MS = 15 * 60 * 1000;   // ako často stiahnuť novinky
+  var SHARED_WAIT_MS = 20 * 1000;        // server neodpovedá
+  var SHARED_PAGE = 40;                  // záznamov v jednej správe
   var AVG_NIGHTS = 7, AVG_MIN_NIGHTS = 3;
   var AVG_AGO = [[0, 'teraz'], [7, 'pred týždňom'], [30, 'pred mesiacom'], [60, 'pred 2 mesiacmi']];
   var NIGHT_MERGE_MS = 5 * 60 * 1000;    // znova do 5 min po zhasnutí = to isté vstávanie
@@ -1104,12 +1113,13 @@
   }
 
   // ---------- Prehľad noci (len v telefóne; nič sa neodosiela) ----------
-  var nights = { list: [], open: false }; // list: [začiatok, koniec, 'sound' | 'manual']; open = posledné práve svieti
+  var nights = { list: [], all: [], open: false }; // all = spolu s ostatnými telefónmi; // list: [začiatok, koniec, 'sound' | 'manual']; open = posledné práve svieti
 
   function loadNights() {
     var v = null;
     try { v = JSON.parse(window.localStorage.getItem(NIGHT_KEY) || '[]'); } catch (e) { v = null; }
     nights.list = cleanNights(v);
+    joinNights();
   }
 
   /** Len platné záznamy najviac NIGHT_KEEP_DAYS staré. */
@@ -1181,6 +1191,189 @@
     renderLastLight();
   }
 
+  // ---------- Spoločná história spárovaných telefónov ----------
+  // Každý telefón pošle svoje záznamy na server a stiahne si záznamy ostatných. Server vidí len zašifrované dáta
+  // (kľúč je z pozvánky). rec = čo je na serveri: ['w', telefón, začiatok, koniec, zvuk] = zobudenie,
+  // ['r', telefón, noc] = appka v tú noc bežala, ['f', telefón, noc] = noc s neúplným záznamom.
+  var shared = { room: '', seq: 0, rec: {}, carry: [], dirty: true, busy: false, ws: null, timer: null, fails: 0, nextAt: 0, okAt: 0, ran: {}, part: {} };
+
+  function sharedId(x) { return x[0] + x[1] + x[2]; }
+
+  function sharedValid(x) {
+    return Array.isArray(x) && /^[wrf]$/.test(x[0]) && /^[0-9a-f]{16}$/.test(x[1]) && typeof x[2] === 'number' && (x[0] !== 'w' || typeof x[3] === 'number');
+  }
+
+  function sharedValues() { return Object.keys(shared.rec).map(function (k) { return shared.rec[k]; }); }
+
+  function loadShared() {
+    var v = null;
+    try { v = JSON.parse(window.localStorage.getItem(SHARED_KEY) || 'null'); } catch (e) { v = null; }
+    if (v && typeof v === 'object' && typeof v.room === 'string' && typeof v.seq === 'number' && Array.isArray(v.rec)) {
+      shared.room = v.room; shared.seq = v.seq;
+      v.rec.filter(sharedValid).forEach(function (x) { shared.rec[sharedId(x)] = x; });
+      if (Array.isArray(v.carry)) shared.carry = v.carry.filter(sharedValid);
+    }
+    joinNights();
+  }
+
+  function saveShared() {
+    try { window.localStorage.setItem(SHARED_KEY, JSON.stringify({ room: shared.room, seq: shared.seq, rec: sharedValues(), carry: shared.carry })); }
+    catch (e) { /* ostane v pamäti, stiahne sa znova */ }
+  }
+
+  /** Záznamy tohto telefónu v tvare pre server. */
+  function ownRecords() {
+    var me = mon.cfg.id, out = nights.list.map(function (x) { return ['w', me, x[0], Math.round(x[1]), x[2] === 'sound' ? 1 : 0]; });
+    Object.keys(ran.min).forEach(function (k) { if (ran.min[k] >= RAN_MIN) out.push(['r', me, +k]); });
+    if (ran.from) out.push(['f', me, ran.from - 1]);
+    return out;
+  }
+
+  function sharedMissing() {
+    return ownRecords().filter(function (x) { return String(shared.rec[sharedId(x)]) !== String(x); })
+      .concat(shared.carry.filter(function (x) { return !shared.rec[sharedId(x)]; }));
+  }
+
+  /** Zloží nights.all: vlastné a cudzie zobudenia. Ten istý plač na dvoch telefónoch (alebo do 5 min) je jedno zobudenie. */
+  function joinNights() {
+    var me = mon.cfg.id, own = {}, other = [], last = nights.open ? nights.list[nights.list.length - 1] : null;
+    shared.ran = {}; shared.part = {};
+    nights.list.forEach(function (x) { own[x[0]] = true; });
+    sharedValues().concat(shared.carry).forEach(function (x) {
+      if (x[0] === 'r') shared.ran[x[2]] = true;
+      else if (x[0] === 'f') shared.part[x[2]] = true;
+      else if (x[1] !== me || !own[x[2]]) other.push([x[2], x[3], x[4] ? 'sound' : 'manual']);
+    });
+    var out = [];
+    nights.list.map(function (x) { return [x[0], x[1], x[2], x === last]; }).concat(cleanNights(other))
+      .sort(function (a, b) { return a[0] - b[0]; }).forEach(function (x) {
+        var p = out[out.length - 1];
+        if (p && x[0] - p[1] < NIGHT_MERGE_MS) {
+          p[1] = Math.max(p[1], x[1]);
+          if (x[2] === 'sound') p[2] = 'sound';
+          p[3] = p[3] || x[3];
+        } else out.push(x);
+      });
+    nights.all = out;
+  }
+
+  function sharedReady() { return !!(monSupported() && monReady() && mon.cfg.k); }
+
+  function sharedCheck() {
+    var t = now();
+    if (!sharedReady() || shared.busy || document.visibilityState === 'hidden' || t < shared.nextAt) return;
+    if (shared.dirty || t - shared.okAt >= SHARED_POLL_MS) sharedSync();
+  }
+
+  function sharedKey(x) {
+    return window.crypto.subtle.sign('HMAC', mon.keys.histId, new TextEncoder().encode(sharedId(x))).then(function (b) { return hex(b).slice(0, 32); });
+  }
+
+  function sharedAes(k, iv) { return { name: 'AES-GCM', iv: iv, additionalData: new TextEncoder().encode('historia' + mon.keys.room + k) }; }
+
+  function sharedSeal(x) {
+    var iv = randomBytes(12);
+    return sharedKey(x).then(function (k) {
+      return window.crypto.subtle.encrypt(sharedAes(k, iv), mon.keys.hist, new TextEncoder().encode(JSON.stringify(x))).then(function (c) {
+        var u = new Uint8Array(12 + c.byteLength);
+        u.set(iv); u.set(new Uint8Array(c), 12);
+        return [k, toB64(u)];
+      });
+    });
+  }
+
+  function sharedOpen(k, d) {
+    var u = fromB64(d);
+    return window.crypto.subtle.decrypt(sharedAes(k, u.slice(0, 12)), mon.keys.hist, u.slice(12))
+      .then(function (p) { return JSON.parse(new TextDecoder().decode(p)); });
+  }
+
+  /** Jedno krátke spojenie: stiahnuť, čo je nové, poslať, čo na serveri chýba, a skončiť. */
+  function sharedSync() {
+    shared.busy = true;
+    var ws = null, over = false, key = mon.cfg.k, sending = [];
+    var finish = function (why) {
+      if (over) return;
+      over = true;
+      clearTimeout(shared.timer);
+      shared.busy = false;
+      if (ws) { try { ws.close(1000); } catch (e) { /* nič */ } }
+      if (why) {
+        if (!shared.fails) logEvent('Spoločná história: ' + why);
+        shared.nextAt = now() + Math.min(SHARED_POLL_MS, SHARED_CHECK_MS * Math.pow(2, shared.fails++));
+      } else { shared.fails = 0; shared.nextAt = 0; shared.okAt = now(); }
+      renderNight();
+      renderLastLight();
+    };
+    var wait = function () {
+      clearTimeout(shared.timer);
+      shared.timer = setTimeout(function () { finish('server neodpovedá'); }, SHARED_WAIT_MS);
+    };
+    var send = function (o) { wait(); ws.send(JSON.stringify(o)); };
+    var pull = function () { send({ t: 'hist-daj', od: shared.seq }); };
+    var push = function () {
+      sending = sharedMissing().slice(0, SHARED_PAGE);
+      if (!sending.length) {
+        if (shared.carry.length) { shared.carry = []; saveShared(); }
+        finish('');
+        return null;
+      }
+      return Promise.all(sending.map(sharedSeal)).then(function (z) { if (!over) send({ t: 'hist-uloz', z: z }); });
+    };
+    /** Server o izbe nevie (nový kľúč alebo prázdna databáza) → známe záznamy tam treba dať znova. */
+    var restart = function () {
+      shared.carry = shared.carry.concat(sharedValues());
+      shared.rec = {}; shared.seq = 0; shared.room = mon.keys.room;
+      saveShared();
+    };
+    var receive = function (m) {
+      if (m.t === 'hist' && Array.isArray(m.z)) {
+        if (m.max < shared.seq) { restart(); pull(); return null; }
+        return Promise.all(m.z.map(function (x) {
+          return sharedOpen(x[1], x[2]).then(function (o) { return sharedValid(o) ? o : null; }, function () { return null; });
+        })).then(function (list) {
+          if (over) return null;
+          list.forEach(function (x) { if (x) shared.rec[sharedId(x)] = x; });
+          if (m.z.length) {
+            shared.seq = m.z[m.z.length - 1][0];
+            joinNights();
+            saveShared();
+          }
+          if (m.viac) { pull(); return null; }
+          shared.dirty = false; // čo pribudne odteraz, pôjde nabudúce
+          return push();
+        });
+      }
+      if (m.t === 'hist-ok') {
+        if (m.k.length !== sending.length) { finish('server záznamy neprijal'); return null; }
+        sending.forEach(function (x) { shared.rec[sharedId(x)] = x; });
+        saveShared();
+        return push();
+      }
+      return null;
+    };
+    wait();
+    if (!mon.cfg.id) { mon.cfg.id = hex(randomBytes(8)); monSave(); }
+    monKeys().then(function () {
+      if (over) return;
+      if (shared.room !== mon.keys.room) restart();
+      ws = signalSocket('historia', hex(randomBytes(8)));
+      ws.onopen = pull;
+      ws.onclose = function (e) { finish('spojenie zlyhalo, kód ' + e.code); };
+      ws.onmessage = function (e) {
+        if (over) return;
+        if (key !== mon.cfg.k) { shared.dirty = true; finish('nový kľúč'); return; } // medzitým zrušené párovanie
+        Promise.resolve(JSON.parse(e.data)).then(receive).catch(function (err) { shared.dirty = true; finish(errText(err)); });
+      };
+    }).catch(function (e) { finish(errText(e)); });
+  }
+
+  function sharedStart() {
+    setInterval(sharedCheck, SHARED_CHECK_MS);
+    setTimeout(sharedCheck, 3000);
+    window.addEventListener('online', function () { shared.nextAt = 0; sharedCheck(); });
+  }
+
   var DAY_MS = 24 * 60 * 60 * 1000;
 
   /** Poradové číslo noci (od poludnia do poludnia) podľa miestneho dátumu večera; zmena času ho neposunie. */
@@ -1211,6 +1404,7 @@
     ran.unsaved = 0;
     try { window.localStorage.setItem(RAN_KEY, JSON.stringify({ from: ran.from, min: ran.min })); } catch (e) { /* ostane v pamäti */ }
     copyRan();
+    shared.dirty = true;
   }
 
   function countRun() {
@@ -1224,6 +1418,8 @@
   }
 
   function saveNights() {
+    shared.dirty = true;
+    joinNights();
     try { window.localStorage.setItem(NIGHT_KEY, JSON.stringify(nights.list)); } catch (e) { /* ostane v pamäti */ }
   }
 
@@ -1253,7 +1449,7 @@
 
   /** Začiatok predošlého svietenia – čas od posledného vstávania. */
   function renderLastLight() {
-    var prev = nights.list[nights.list.length - (nights.open ? 2 : 1)];
+    var prev = nights.all[nights.all.length - (nights.open ? 2 : 1)];
     // v celých minútach ako hodiny nad tým, aby čísla vždy sedeli
     var ago = prev ? (Math.floor(now() / 60000) - Math.floor(prev[0] / 60000)) * 60000 : -1;
     el.lastLight.textContent = light.on && ago >= 0 && ago < LAST_LIGHT_MAX_MS ? 'Naposledy pred ' + fmtAgo(ago) : '';
@@ -1261,21 +1457,23 @@
 
   var hist = { days: 7, sel: null, first: 0, barsAt: '' }; // sel = vybraná noc, null = dnešná (alebo minulá)
 
-  function nightRows(id) { return nights.list.filter(function (x) { return nightId(x[0]) === id; }); }
+  function nightRows(id) { return nights.all.filter(function (x) { return nightId(x[0]) === id; }); }
 
   /** Počet rozsvietení za každú noc: { číslo noci: počet }. */
   function nightCounts() {
     var c = {};
-    nights.list.forEach(function (x) { var id = nightId(x[0]); c[id] = (c[id] || 0) + 1; });
+    nights.all.forEach(function (x) { var id = nightId(x[0]); c[id] = (c[id] || 0) + 1; });
     return c;
   }
 
   /** Počet za noc, alebo null, keď o nej nie je úplný záznam. */
   function nightValue(counts, id) {
-    if (id < ran.from) return null;
+    if (nightPartial(id)) return null;
     if (counts[id]) return counts[id];
-    return ran.min[id] >= RAN_MIN ? 0 : null;
+    return ran.min[id] >= RAN_MIN || shared.ran[id] ? 0 : null;
   }
+
+  function nightPartial(id) { return id === ran.from - 1 || !!shared.part[id]; }
 
   function dayMonth(id) {
     var d = new Date(id * DAY_MS);
@@ -1303,16 +1501,15 @@
       : prev.length ? 'Minulá noc ' + prev.length + '×' : 'Zatiaľ sa nesvietilo';
     el.nightTitle.textContent = nightName(id);
     el.nightCount.textContent = rows.length ? rows.length + '×' : '';
-    el.nightSummary.textContent = rows.length ? (id < ran.from ? 'Staršie zobudenia z tejto noci sa neuložili.' : '')
+    el.nightSummary.textContent = rows.length ? (nightPartial(id) ? 'Staršie zobudenia z tejto noci sa neuložili.' : '')
       : id === cur ? 'Zatiaľ sa nesvietilo.'
         : nightValue({}, id) === 0 ? 'Ani raz sa nesvietilo.' : 'Bez záznamu.';
     el.nightList.textContent = '';
-    var last = nights.list[nights.list.length - 1];
     rows.forEach(function (x) {
       var d = document.createElement('div');
       d.className = 'night';
       [['b', fmtTime(minutesOfDay(x[0]))], ['span', x[2] === 'sound' ? 'zvuk' : 'ťuk'],
-        ['div', nights.open && x === last ? 'svieti' : fmtDuration(x[1] - x[0])]].forEach(function (c) {
+        ['div', x[3] ? 'svieti' : fmtDuration(x[1] - x[0])]].forEach(function (c) {
         var n = document.createElement(c[0]);
         n.textContent = c[1];
         d.appendChild(n);
@@ -1326,7 +1523,7 @@
     var counts = nightCounts(), n = hist.days;
     // graf sa posúva po celých obdobiach tak, aby v ňom bola vybraná noc
     var end = cur - Math.floor((cur - id) / n) * n, start = end - n + 1;
-    hist.first = Math.min(nights.list.length ? nightId(nights.list[0][0]) : cur, cur - 59);
+    hist.first = Math.min(nights.all.length ? nightId(nights.all[0][0]) : cur, cur - 59);
     el.nightPrev.disabled = id <= hist.first;
     el.nightNext.disabled = id >= cur;
     Array.prototype.forEach.call(el.histRange.children, function (b) {
@@ -1377,7 +1574,10 @@
     el.chart.setAttribute('aria-label', 'Zobudenia po nociach, ' + dayMonth(start) + ' až ' + dayMonth(end));
     el.histNote.textContent = dayMonth(start) + ' – ' + dayMonth(end) + (gap ? ' · prázdne = bez záznamu' : '');
 
-    el.histSince.textContent = nights.list.length ? 'V tomto telefóne od ' + dayMonth(nightId(nights.list[0][0])) + ' · spolu ' + nights.list.length + '×' : '';
+    var paired = sharedReady();
+    el.histSince.textContent = (nights.all.length ? 'Od ' + dayMonth(nightId(nights.all[0][0])) + ' spolu ' + nights.all.length + '×. ' : '')
+      + (!paired ? 'Len z tohto telefónu. Po spárovaní vo Vysielačke bude história spoločná.'
+        : shared.fails ? 'Spoločná história čaká na internet.' : 'Spoločné zo spárovaných telefónov.');
 
     // Dnešná noc sa do priemeru ráta až ráno, dovtedy by ho umelo znižovala.
     var h = new Date(now()).getHours(), done = h >= 7 && h < 12 ? cur : cur - 1;
@@ -2274,6 +2474,7 @@
   function showPage(id) {
     panel.page = id;
     hist.sel = null;
+    if (id === 'pgNight' && now() - shared.okAt > 10000) { shared.okAt = 0; sharedCheck(); }
     el.menu.hidden = !!id;
     el.panelBack.hidden = !id;
     PAGES.forEach(function (p) { el[p].hidden = p !== id; });
@@ -2998,10 +3199,12 @@
       return Promise.all([
         s.deriveBits(hkdf('izba'), k, 128),
         s.deriveBits(hkdf('tema'), k, 128),
-        s.deriveKey(hkdf('sifra'), k, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt'])
+        s.deriveKey(hkdf('sifra'), k, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']),
+        s.deriveKey(hkdf('historia'), k, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']),
+        s.deriveKey(hkdf('historia-id'), k, { name: 'HMAC', hash: 'SHA-256', length: 256 }, false, ['sign'])
       ]);
     }).then(function (r) {
-      mon.keys = { room: hex(r[0]), topic: 'ns-' + hex(r[1]), aes: r[2] };
+      mon.keys = { room: hex(r[0]), topic: 'ns-' + hex(r[1]), aes: r[2], hist: r[3], histId: r[4] };
       return mon.keys;
     });
   }
@@ -3029,12 +3232,16 @@
   // Jej výpadok nepreruší spojenie, ktoré už beží – slúži len na nájdenie sa a na stráženie rodičovského telefónu.
   var link = { ws: null, up: false, want: false, tries: 0, timer: null, heardAt: 0, ice: null, iceAt: 0, iceWait: null, onTurn: null, onKey: null, onPush: null };
 
+  function signalSocket(role, who) {
+    return new WebSocket('wss://' + mon.cfg.a + '/izba/' + mon.keys.room + '?rola=' + role + '&kto=' + who, ['vysielacka', mon.cfg.p]);
+  }
+
   function linkOpen() {
     clearTimeout(link.timer);
     if (!link.want || link.ws) return;
     var ws;
     try {
-      ws = new WebSocket('wss://' + mon.cfg.a + '/izba/' + mon.keys.room + '?rola=' + monRole() + '&kto=' + mon.me, ['vysielacka', mon.cfg.p]);
+      ws = signalSocket(monRole(), mon.me);
     } catch (e) { logEvent('Prostredník: ' + errText(e)); return; }
     link.ws = ws;
     link.heardAt = now();
@@ -3340,6 +3547,7 @@
     childStop();
     mon.cfg.k = toB64url(randomBytes(32));
     mon.keys = null;
+    shared.dirty = true;
     monSave();
     childStart();
     pairOpen('invite');
@@ -4240,6 +4448,7 @@
     el.pLock.textContent = 'wakeLock' in navigator ? 'Nechaj telefón na nabíjačke a appku otvorenú.'
       : 'Aby displej nezhasol: Nastavenia → Displej a jas → Automatické zamknutie → Nikdy. Nechaj telefón na nabíjačke.';
     bindParent();
+    el.pNights.addEventListener('click', function () { openPanel(); showPage('pgNight'); });
     renderParentSettings();
     renderPush();
     renderParent(false);
@@ -4452,7 +4661,7 @@
       'panelBack', 'panelTitle', 'menu', 'micAlertText', 'micTip', 'mSound', 'mLight', 'mMon', 'mHood', 'mNight', 'mHelp',
       'pgSound', 'pgLight', 'pgMon', 'pgHood', 'pgNight', 'pgHelp', 'monBadge', 'monBadgeRole', 'monBadgeDot', 'monBadgeWho', 'roleChild', 'roleParent', 'roleParentVal', 'roleOff', 'monSwap', 'monNote', 'monSteps', 'monRoles', 'monPair', 'monScan', 'monPaste', 'monHomeNote', 'monFirstNote',
       'pair', 'pairTitle', 'pairClose', 'inviteBox', 'monQr', 'monCopy', 'monReset', 'scanBox', 'scanVideo', 'scanNote', 'scanPhoto', 'scanFile',
-      'parent', 'pRole', 'pKid', 'pToChildNote', 'pSwap', 'pIdle', 'pIdleTitle', 'pIdleNote', 'pStart', 'pPushOn', 'pPushVal', 'pPushNote', 'pInvite', 'pScan', 'pLock', 'pToChild', 'pToLight', 'pRun', 'pClock', 'pState', 'pWhy', 'pFill', 'pMark', 'pWarn',
+      'parent', 'pRole', 'pKid', 'pToChildNote', 'pSwap', 'pIdle', 'pIdleTitle', 'pIdleNote', 'pStart', 'pPushOn', 'pPushVal', 'pPushNote', 'pInvite', 'pNights', 'pScan', 'pLock', 'pToChild', 'pToLight', 'pRun', 'pClock', 'pState', 'pWhy', 'pFill', 'pMark', 'pWarn',
       'pMute', 'pMore', 'pSettings', 'pThr', 'pThrVal', 'pAlways', 'pAlwaysVal', 'pBoost0', 'pBoost12', 'pBoost24', 'pRelay', 'pRelayVal',
       'pTopic', 'pTopicCopy', 'pPush', 'pTest', 'pLog', 'pStop', 'roomAudio', 'alarmAudio'
     ].forEach(function (id) { el[id] = $(id); });
@@ -4462,6 +4671,8 @@
     loadRan();
     openCopy();
     monLoad();
+    loadShared();
+    sharedStart();
     el.version.textContent = 'Verzia ' + APP_VERSION;
     el.mHelp.textContent = 'Verzia ' + APP_VERSION + ' · tipy pre telefón';
     snd.state = micWanted() ? 'waiting' : 'off';
@@ -4538,6 +4749,7 @@
     clamp: clamp,
     requestLight: requestLight,
     reloadNights: function () { loadNights(); loadRan(); },
+    allNights: function () { return nights.all; },
     registerTrigger: registerTrigger,
     getState: function () {
       return {
