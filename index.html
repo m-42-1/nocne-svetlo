@@ -2,7 +2,7 @@
 <html lang="sk">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; media-src blob:; worker-src 'self'; child-src 'self'; connect-src 'self' wss://*.workers.dev; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; media-src blob:; manifest-src 'self'; worker-src 'self'; child-src 'self'; connect-src 'self' wss://*.workers.dev; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -16,48 +16,38 @@
 <style>
   :root {
     --bg: #000;
-    /* Panel nastavení: text aspoň 4,5:1 na čiernej (WCAG 1.4.3) – stále len teplé tóny bez modrej. */
-    --txt: #dc6400;      /* bežný text: 5,8:1 na #000, 5,2:1 na --card */
-    --txt-hi: #f07c00;   /* názvy, hodnoty a ovládanie: 5,8:1 na --ctl */
+    /* Čitateľný text na čiernej (aspoň 4,5:1, WCAG 1.4.3), stále len teplé tóny bez modrej. */
+    --txt: #dc6400;
+    --txt-hi: #f07c00;
     /* Nočná obrazovka zámerne takmer čierna (viď design-decisions.md). */
     --night-txt: #7a2e00;
     /* Tlmené texty noci a počúvania, od najtmavšieho. Farbu nepíš priamo k prvku, inak pri červenom svetle ostane oranžová. */
     --n1: #220a00; --n2: #3a1500; --n3: #4a1a00; --n4: #5a2000; --n5: #6a2600; --n6: #a03a00; --n7: #b04400; --n7a: #b0440026;
-    --track: #1a0800; --alarm: #ff5a00;
-    /* Vrstvy plôch, od najtmavšej. Plochu oddeľuje výplň, nie obrys. */
-    --well: #0d0400;     /* priehlbina v karte: stupnica, dráha prepínača a výberu */
-    --card: #220b00;     /* karta: čo k sebe patrí */
-    --ctl: #3c1500;      /* všetko, na čo sa ťuká */
-    --press: #541e00;
-    --line: #3a1500;     /* deliaca čiara v karte */
-    --main: #7a2e00;     /* hlavná akcia a zapnutý stav, najviac jedna väčšia plocha na obrazovke */
-    --main-txt: #ffb000; /* 5,2:1 na --main */
-    --acc: #ff5a00;
+    --track: #1a0800;                      /* dlaždica a tlačidlo počas počúvania */
+    --main: #4a1a00; --main-txt: #f07c00;  /* … ktoré práve beží alebo je hlavné */
+    --alarm: #ff5a00;
   }
   /* Červené svetlo = červená celá appka. Rovnaký jas ako oranžové tóny hore, bez modrej zložky. */
-  body.red, body.red #parent.calm, body.red #parent.alarm {
-    --txt: #ff2800; --txt-hi: #ff4400; --night-txt: #8f0d00; --well: #120200; --card: #2a0400; --ctl: #3c0500; --press: #620900; --line: #460600;
-    --main: #4c0600; --main-txt: #ff4a00; --acc: #ff1000; --off: #a40f00; --fill: #690900; --bar: #c01100; --thumb: #ff4400;
+  body.red {
+    --txt: #ff2800; --txt-hi: #ff4400; --night-txt: #8f0d00;
     --n1: #290400; --n2: #460600; --n3: #570800; --n4: #690900; --n5: #7b0b00; --n6: #b71000; --n7: #cd1200; --n7a: #cd120026;
-    --track: #210300; --alarm: #ff2a00;
+    --track: #210300; --main: #4c0600; --main-txt: #ff4a00; --alarm: #ff2a00;
   }
-  /* Tmavá červená sa od ovládačov takmer nelíši, preto je vybraná možnosť pri počúvaní svetlá s tmavým textom. */
-  body.red #parent.calm { --main: #f02000; --main-txt: #120200; --thumb: #120200; }
-  /* Farby nastavení, párovania a obrazovky rodiča pred počúvaním: úplne čierne pozadie, krémový text
-     a jediná farba, tá, ktorou svieti nočné svetlo (oranžová alebo červená). Svieti ňou len to, čo práve beží, je vybrané alebo je hlavná akcia. */
-  #panel, #parent, #pair {
+  /* Farby nastavení, párovania a domova rodiča: úplne čierne pozadie, krémový text
+     a jediná farba, tá, ktorou svieti nočné svetlo (oranžová alebo červená). Svieti ňou len to, čo práve beží, je vybrané alebo je hlavná akcia.
+     Vrstvy plôch od najtmavšej: --well priehlbina v karte, --card čo k sebe patrí, --ctl všetko, na čo sa ťuká. Plochu oddeľuje výplň, nie obrys. */
+  body.panel-open, body.pair-open { --toast: #51433b; --toast-txt: #ffefe4; }
+  #panel, #pair {
     --page: #000; --txt: #bfaea4; --txt-hi: #ffefe4; --well: #0c0908; --card: #1e1916; --ctl: #372d28; --press: #51433b; --line: #372d28;
     --off: #a39389; --thumb: #ffefe4; --main: #ff5a00; --main-txt: #1a0800; --hot: #ff5a00; --bar: #a8440f; --fill: #a8440f;
   }
   /* Na červenej je čitateľnejší svetlý text; --hot je jasnejšia červená pre čísla a tenké značky na karte. */
-  body.red #panel, body.red #parent, body.red #pair { --main: #d61400; --main-txt: #fff2ea; --hot: #ff3b24; --bar: #b0200f; --fill: #b0200f; }
-  /* Počas počúvania a pri alarme ostávajú pôvodné teplé farby, telefón vtedy svieti celú noc. */
-  #parent.calm, #parent.alarm {
-    --page: #000; --txt: #dc6400; --txt-hi: #f07c00; --well: #0d0400; --card: #220b00; --ctl: #3c1500; --press: #541e00; --line: #3a1500;
-    --main: #7a2e00; --main-txt: #ffb000; --off: #8a3800; --fill: #5a2000; --bar: #a04400; --thumb: #f07c00;
-  }
-  body.panel-open #toast { background: #51433b; color: #ffefe4; }
+  body.red #panel, body.red #pair { --main: #d61400; --main-txt: #fff2ea; --hot: #ff3b24; --bar: #b0200f; --fill: #b0200f; }
   /* koniec farieb nastavení */
+  /* Počúvanie: telefón pri posteli rodiča svieti celú noc, preto sú veľké veci tlmené a jasnejší je len malý text.
+     Alarm: čierna na plnej farbe svetla. */
+  #parent { --page: #000; --txt-hi: var(--txt); --card: var(--track); --ctl: var(--track); --press: var(--n2); }
+  #parent.alarm { --page: var(--alarm); --txt: #000; --txt-hi: #000; --card: #0000001f; --ctl: #0000001f; --press: #00000040; }
   html, body {
     margin: 0; padding: 0; height: 100%; width: 100%;
     background: var(--bg); color: var(--txt);
@@ -65,6 +55,7 @@
     font: 16px/1.35 -apple-system, "Helvetica Neue", Arial, sans-serif;
     -webkit-text-size-adjust: 100%;
   }
+  [hidden] { display: none !important; }
   * {
     box-sizing: border-box;
     -webkit-user-select: none; user-select: none;
@@ -99,93 +90,97 @@
   /* Dve samostatné vrstvy, ktoré sa len prelínajú (bez zmeny veľkosti písma – Safari by inak
      nechal na obrazovke zvyšky starých číslic):
      #bigClock = v tme veľký denný čas cez celú obrazovku, takmer čierny;
-     #face     = pri svetle menší denný čas, pod ním odpočet a „do zhasnutia“. */
+     #face     = pri svetle denný čas, pod ním obrovský odpočet a „do zhasnutia“, všetko zarovnané vľavo. */
   #bigClock, #face {
     position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 3;
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    padding: env(safe-area-inset-top) 8px env(safe-area-inset-bottom);
-    pointer-events: none; text-align: center; white-space: nowrap;
+    display: flex; flex-direction: column; justify-content: center;
+    pointer-events: none; white-space: nowrap;
     font-variant-numeric: tabular-nums; line-height: 1;
     transition: opacity 600ms ease;
     will-change: opacity;
   }
   /* svh = skutočne viditeľná výška (Safari 15.4+); vh v Safari ráta aj s plochou pod lištami. */
   #bigClock {
+    align-items: center; padding: env(safe-area-inset-top) 8px env(safe-area-inset-bottom);
     font-size: 36vw; font-size: min(36vw, 70vh); font-size: min(36vw, 70svh);
     font-weight: 200; color: var(--n1);
   }
-  #face { opacity: 0; }
   body[data-light="on"] #bigClock { opacity: 0; }
   body[data-light="on"] #face { opacity: 1; }
   /* Pri zhasínaní (4 s) sa veľké hodiny objavia až ku koncu – inak preblikujú cez doznievajúce svetlo. */
   body[data-light="off"] #face { transition: opacity 3000ms ease-in; }
   body[data-light="off"] #bigClock { transition: opacity 1500ms ease 2500ms; }
+  /* Hore je riadok „Naposledy…“, dole znak vysielačky a prepínač zvuku, medzi nimi čísla. */
+  #face {
+    opacity: 0; color: var(--ink);
+    padding: 40px 16px 46px 20px;
+    padding: 40px max(16px, env(safe-area-inset-right)) max(46px, calc(38px + env(safe-area-inset-bottom))) max(20px, env(safe-area-inset-left));
+  }
+  /* Naležato ich veľkosť určuje výška, ktorá ostane po odrátaní riadkov (118 px). */
   #clock {
-    font-size: 20vw; font-size: min(20vw, 22vh); font-size: min(20vw, 22svh);
-    font-weight: 300; color: #000; opacity: .5;
+    font-size: 13vw; font-size: min(13vw, calc((100vh - 118px) * .36)); font-size: min(13vw, calc((100svh - 118px) * .36));
+    font-weight: 700; letter-spacing: -.05em; line-height: .9; opacity: .6;
   }
-  #clock.lit.dim { color: var(--n7); opacity: .6; }
   #countdown {
-    margin-top: 5vh; margin-top: 5svh; height: 1em;
-    font-size: 25vw; font-size: min(25vw, 28vh); font-size: min(25vw, 28svh);
-    font-weight: 500;
-    color: #000; opacity: 0;
+    margin: 2vh 0 0 -.04em; height: .9em;
+    font-size: 24vw; font-size: min(24vw, calc((100vh - 118px) * .68)); font-size: min(24vw, calc((100svh - 118px) * .68));
+    font-weight: 800; letter-spacing: -.065em; line-height: .9; opacity: 0;
     transition: opacity 600ms ease;
   }
-  /* bez tlačidla digestora je na ploche viac miesta → hodiny a odpočet o štvrtinu väčšie */
-  body:not(.hood-on) #clock { font-size: 25vw; font-size: min(25vw, 27.5vh); font-size: min(25vw, 27.5svh); }
-  body:not(.hood-on) #countdown { font-size: 31.25vw; font-size: min(31.25vw, 35vh); font-size: min(31.25vw, 35svh); }
-  #countdown.show { opacity: .9; }
-  #countdown.dim { color: var(--n7); }
-  #countdown.dim.show { opacity: .9; }
-  #countdownCap {
-    margin-top: 8px;
-    font-size: 13px; letter-spacing: .14em; text-transform: uppercase;
-    color: #000; opacity: 0;
-    transition: opacity 600ms ease;
-  }
-  #countdown.show + #countdownCap { opacity: .5; }
-  #countdown.dim + #countdownCap { color: var(--n7); }
+  /* desať a viac minút má o číslicu viac */
+  #countdown.long { font-size: 18.5vw; font-size: min(18.5vw, calc((100vh - 118px) * .53)); font-size: min(18.5vw, calc((100svh - 118px) * .53)); }
+  #countdown.show { opacity: 1; }
+  #countdownCap { margin-top: 8px; font-size: 16px; font-weight: 500; opacity: 0; transition: opacity 600ms ease; }
+  #countdown.show + #countdownCap { opacity: .65; }
+  /* výpadok mikrofónu na svetle hovorí riadok pod odpočtom */
+  body.mic-warn #countdown.show + #countdownCap { opacity: 1; font-weight: 700; }
+  /* Na slabšom svetle je čierny text nečitateľný → oranžová, na strednom jasnejšia. */
+  body { --ink: #000; --ink-soft: #000000b3; }
+  body.dim-light { --ink: var(--n7); --ink-soft: var(--n7); }
+  body.dim-light.mid-light { --ink: var(--txt-hi); --ink-soft: var(--txt-hi); }
   @media (orientation: landscape) {
-    #hint { bottom: 14px; }
+    /* bez tlačidla digestora je na ploche viac miesta → väčšie čísla, popisok vedľa odpočtu */
+    body:not(.hood-on) #clock { font-size: 16vw; font-size: min(16vw, calc((100vh - 118px) * .44)); font-size: min(16vw, calc((100svh - 118px) * .44)); }
+    body:not(.hood-on) #countdown { font-size: 32vw; font-size: min(32vw, calc((100vh - 118px) * .8)); font-size: min(32vw, calc((100svh - 118px) * .8)); }
+    body:not(.hood-on) #left { display: flex; align-items: flex-end; }
+    body:not(.hood-on) #countdownCap { margin: 0 0 4px 16px; }
   }
-  #toast { top: 40px; top: calc(40px + env(safe-area-inset-top)); z-index: 11; } /* nad panelom */
+  @media (orientation: portrait) {
+    #face {
+      padding: 48px 18px 52px;
+      padding: calc(48px + env(safe-area-inset-top)) 18px calc(52px + env(safe-area-inset-bottom));
+    }
+    #clock { font-size: 24vw; font-size: min(24vw, 14vh); font-size: min(24vw, 14svh); }
+    #countdown { margin-top: 3.5vh; margin-top: 3.5svh; font-size: 46vw; font-size: min(46vw, 27vh); font-size: min(46vw, 27svh); }
+    #countdown.long { font-size: 35vw; font-size: min(35vw, 21vh); font-size: min(35vw, 21svh); }
+    body:not(.hood-on) #clock { font-size: 34vw; font-size: min(34vw, 20vh); font-size: min(34vw, 20svh); }
+    body:not(.hood-on) #countdown:not(.long) { font-size: 46vw; font-size: min(46vw, 34vh); font-size: min(46vw, 34svh); }
+  }
   @media (orientation: landscape) {
-    #toast { top: 6px; } /* naležato nad hodinami */
+    #hint { bottom: 50px; }
   }
-  /* V paneli je toast dole v bubline – hore by sa miešal s hlavičkou. */
-  body.panel-open #toast {
-    top: auto; bottom: 12px; bottom: max(12px, env(safe-area-inset-bottom));
+  /* Hlásenie je bublina: cez čísla na svetle by sa samotný text nedal prečítať. */
+  #toast {
+    top: 14px; top: calc(14px + env(safe-area-inset-top)); z-index: 11; /* nad panelom */
     width: -webkit-fit-content; width: fit-content; margin: 0 auto;
-    padding: 8px 16px; border-radius: 20px;
+    padding: 9px 18px; border-radius: 22px; background: #000;
   }
-  /* Texty na rozsvietenej ploche: tmavé, na tlmenom svetle oranžové (hnedé by pri strednej intenzite zmizli). */
-  body[data-light="on"] .msg, body[data-light="on"] #micWarn { color: #000000cc; }
-  body[data-light="on"] #listenBtn { color: #00000080; }
-  body[data-light="on"] #listenBtn.temp { color: #00000099; }
-  body[data-light="on"] #listenBtn.bad { color: #000000cc; }
-  body.dim-light[data-light="on"] .msg, body.dim-light[data-light="on"] #micWarn { color: var(--n7); }
-  body.dim-light[data-light="on"] #listenBtn { color: var(--night-txt); }
-  body.dim-light[data-light="on"] #listenBtn.bad { color: var(--n7); }
-  /* nad otvoreným panelom je toast obsah na čítanie → plný kontrast */
-  body.panel-open[data-light] .msg { color: var(--txt-hi); }
-  /* výzva mikrofónu je na tom istom mieste ako popisok odpočtu */
-  body.mic-warn #countdown + #countdownCap { opacity: 0; }
+  body[data-light="on"] #toast, body.parent-on #toast { color: var(--txt-hi); }
+  /* V nastaveniach a u rodiča je dole – hore by sa miešalo s hlavičkou. */
+  body.panel-open #toast, body.pair-open #toast, body.parent-on #toast { top: auto; bottom: 12px; bottom: max(12px, env(safe-area-inset-bottom)); }
+  body.panel-open #toast, body.pair-open #toast { background: var(--toast); color: var(--toast-txt); }
+  body.parent-on #toast, body.pair-open #toast { z-index: 30; }
+  body[data-light="on"] #hint { opacity: 0; }
 
-  /* Kedy sa svietilo naposledy – len na svetle; naležato vľavo dole, na výšku hore. */
+  /* Kedy sa svietilo naposledy – len na svetle, vľavo hore. */
   #lastLight {
     position: fixed; z-index: 3; pointer-events: none; white-space: nowrap;
     left: 20px; left: max(20px, env(safe-area-inset-left));
-    bottom: 20px; bottom: max(20px, env(safe-area-inset-bottom));
-    font-size: 15px; color: #000000b3; opacity: 0; transition: opacity 600ms ease;
+    top: 16px; top: calc(16px + env(safe-area-inset-top));
+    font-size: 15px; font-weight: 500; color: var(--ink-soft); opacity: 0; transition: opacity 600ms ease;
   }
-  @media (max-height: 260px) { #lastLight { bottom: 8px; } } /* naležato s lištami Safari */
   body[data-light="on"] #lastLight { opacity: 1; }
-  body.dim-light #lastLight { color: var(--n7); }
-  body.mic-warn[data-light] #lastLight { opacity: 0; } /* výzva mikrofónu má prednosť */
-  @media (orientation: portrait) {
-    #lastLight { left: 0; right: 0; bottom: auto; text-align: center; top: 14px; top: calc(14px + env(safe-area-inset-top)); }
-  }
+  #toast.show ~ #lastLight { opacity: 0; } /* hlásenie je na tom istom mieste */
 
   #listenBtn {
     position: fixed; z-index: 4;
@@ -193,12 +188,14 @@
     bottom: 8px; bottom: max(8px, env(safe-area-inset-bottom));
     min-height: 44px; min-width: 44px; padding: 0 12px;
     background: transparent; border: 0;
-    color: var(--n2); font-size: 13px;
+    color: var(--n2); font-size: 13px; font-weight: 500;
   }
   #listenBtn:active { background: transparent; color: var(--n4); }
-  /* ● počúva · ◐ dočasne nie (stíšené, mimo okna, digestor) · ○ vypnuté alebo problém – výraznejšie */
+  /* ● zvuk rozsvieti · ◐ dočasne nie (stíšené, mimo okna, digestor) · ○ vypnuté alebo problém – výraznejšie */
   #listenBtn.temp { color: var(--n3); }
   #listenBtn.bad { color: var(--n5); }
+  body[data-light="on"] #listenBtn { color: var(--ink-soft); }
+  body[data-light="on"] #listenBtn.bad { color: var(--ink); }
 
   #panel {
     position: fixed; top: 0; right: 0; bottom: 0; left: 0;
@@ -216,7 +213,6 @@
   #panel.open { display: flex; flex-direction: column; }
   #panel > * { flex: 0 0 auto; }
   #panel::-webkit-scrollbar { display: none; }
-  #panel [hidden], #parent[hidden], #parent [hidden] { display: none; }
   .phead {
     position: -webkit-sticky; position: sticky; top: 0; z-index: 1;
     display: flex; align-items: center;
@@ -224,7 +220,9 @@
     padding: 8px 0;
     padding-top: max(8px, env(safe-area-inset-top));
   }
+  .ptitle { flex: 1 1 auto; min-width: 0; font-size: 14px; line-height: 1.2; }
   h1 { flex: 1 1 auto; font-size: 24px; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; margin: 0; color: var(--txt-hi); }
+  #panelRole { display: block; margin-bottom: 3px; }
   h2 { font-size: 14px; font-weight: 600; color: var(--txt); margin: 0 16px 8px; }
   /* šípka: späť v hlavičke, dole na rozbaľovacom tipe */
   #panelBack:before, summary:after {
@@ -242,13 +240,14 @@
   #panelBack:before { margin-left: 4px; transform: rotate(-135deg); }
 
   /* Úvod nastavení: malý názov, veľká hodnota, pod ňou podrobnosť. Zvuk je cez celú šírku; čo práve beží, svieti farbou svetla. */
-  #panel > #menu:not([hidden]) {
-    flex: 1 0 auto; max-height: 640px; display: grid; grid-gap: 8px; padding: 8px 0 0;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(136px, 1fr) minmax(136px, 1fr) auto;
+  #home { flex: 1 0 auto; display: flex; flex-direction: column; padding: 8px 0 0; }
+  #menu {
+    flex: 1 0 auto; max-height: 640px; display: grid; grid-gap: 8px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(116px, 1fr) minmax(116px, 1fr) auto; /* celé na 320 × 548, appka na ploche iPhonu SE */
   }
   .tile { position: relative; overflow: hidden; display: flex; text-align: left; padding: 14px 16px; background: var(--card); border-radius: 28px; }
   .tile span { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-self: stretch; }
-  .tile b { margin-bottom: auto; padding: 0 36px 8px 0; font-size: 15px; font-weight: 500; color: var(--txt); }
+  .tile b { margin-bottom: auto; padding: 0 30px 8px 0; font-size: 15px; font-weight: 500; color: var(--txt); }
   .tile small { font-size: 21px; font-size: min(21px, 5.6vw); font-weight: 700; letter-spacing: -.02em; line-height: 1.1; color: var(--txt-hi); }
   .tile small.num { font-size: 34px; letter-spacing: -.035em; line-height: 1; }
   .tile em { margin-top: 4px; font-size: 14px; font-style: normal; line-height: 1.2; color: var(--txt); }
@@ -261,20 +260,36 @@
   .tile.on { background: var(--main); }
   .tile.on b, .tile.on small, .tile.on em { color: var(--main-txt); }
   .tile.on svg { stroke: var(--main-txt); }
-  .tile[data-page="pgSound"] { grid-column: 1 / -1; min-height: 144px; }
+  .tile[data-page="pgSound"] { grid-column: 1 / -1; min-height: 140px; }
   .tile[data-page="pgSound"] small { font-size: 44px; font-size: min(44px, 12vw); letter-spacing: -.045em; line-height: 1; }
   .tile[data-page="pgSound"] em { font-size: 20px; font-weight: 600; letter-spacing: -.01em; }
-  .tile[data-page="pgHelp"] { grid-column: 1 / -1; min-height: 56px; padding: 8px 16px; }
-  .tile[data-page="pgHelp"] span { flex-direction: row; align-items: center; justify-content: space-between; }
-  .tile[data-page="pgHelp"] b { margin: 0; padding: 0; white-space: nowrap; }
-  .tile[data-page="pgHelp"] small { margin-left: 16px; text-align: right; font-size: 14px; font-weight: 400; letter-spacing: 0; color: var(--txt); }
-  .tile[data-page="pgHelp"] svg { display: none; }
+  /* nízka dlaždica: názov vľavo, hodnota vpravo */
+  .tile.slim { grid-column: 1 / -1; min-height: 56px; padding: 8px 16px; }
+  .tile.slim span { flex-direction: row; align-items: center; justify-content: space-between; }
+  .tile.slim b { margin: 0; padding: 0; white-space: nowrap; }
+  .tile.slim small { margin-left: 10px; text-align: right; font-size: 14px; font-weight: 400; letter-spacing: 0; color: var(--txt); }
+  .tile.slim.on small { color: var(--main-txt); }
+  .tile.slim svg, .tile.slim i, .tile.slim em { display: none; }
   /* Svetlo ukazuje samo seba: farbu a silu, akou sa rozsvieti */
   #lamp { position: absolute; top: -24px; right: -24px; width: 88px; height: 88px; border-radius: 50%; background: #ff5a00; }
   #lamp.red { background: #e01800; }
+  /* Domov rodiča: najprv veľké tlačidlo, koho počúvať, pod ním dlaždice */
+  body:not(.parent-on) .par-only, body.parent-on .kid-only { display: none; }
+  #pHome { flex: 1 1 auto; display: flex; flex-direction: column; }
+  .tile.hero { flex: 1 1 auto; width: 100%; min-height: 112px; max-height: 280px; margin: 0 0 8px; padding: 16px 18px; border-radius: 32px; }
+  .hero b { font-size: 16px; }
+  .hero small { font-size: 40px; font-size: min(40px, 11vw); letter-spacing: -.045em; line-height: 1; }
+  .hero:not(.on) small { font-size: 24px; letter-spacing: -.02em; line-height: 1.1; }
+  #pHome .wide { margin-bottom: 8px; }
+  #pHome .small { margin-bottom: 12px; }
+  body.parent-on #menu { flex: 0 0 auto; max-height: none; grid-template-rows: none; grid-auto-rows: auto; }
+  body.parent-on #menu .tile:not(.slim) { min-height: 104px; min-height: max(104px, 15.5vh); }
+  body.parent-on #menu .tile.slim:not(#newVersion) { grid-column: auto; }
   @media (max-width: 340px) {
     .tile { padding: 14px; }
+    .tile b { font-size: 14px; }
     .tile em { font-size: 13px; }
+    .tile svg { top: 13px; right: 12px; width: 22px; height: 22px; }
     #lamp { width: 72px; height: 72px; }
   }
 
@@ -291,6 +306,7 @@
   .item.block { display: block; padding-top: 14px; }
   .card.pad { padding: 16px; border-radius: 24px; }
   .rh { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 10px; }
+  .item.off { opacity: .45; }
   .rh b { font-size: 24px; font-weight: 700; letter-spacing: -.02em; line-height: 1; color: var(--txt-hi); white-space: nowrap; margin-left: 8px; }
   /* Zobudenia: graf po nociach, porovnanie priemerov a vybraná noc (naležato vedľa seba). */
   #histRange { margin-bottom: 12px; }
@@ -319,11 +335,20 @@
   .pager div { text-align: center; color: var(--txt); font-size: 15px; line-height: 1.2; }
   .pager b { display: block; margin-top: 2px; font-size: 40px; font-weight: 700; letter-spacing: -.04em; line-height: 1; color: var(--txt-hi); }
   .pager b:empty { display: none; }
+  /* Celá noc na jednej čiare: kedy sa dieťa zobudilo a ako dlho sa svietilo. */
+  #nightLine { min-height: 0; padding: 14px 16px 10px; }
+  #nightMarks { position: relative; height: 36px; border-radius: 10px; background: var(--ctl); overflow: hidden; }
+  #nightMarks i { position: absolute; top: 0; bottom: 0; min-width: 4px; background: var(--hot); }
+  #nightMarks .now { width: 2px; min-width: 0; background: var(--txt-hi); }
+  #nightHours { position: relative; height: 16px; margin-top: 5px; font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; }
+  #nightHours span { position: absolute; transform: translateX(-50%); }
+  #nightHours span:first-child { transform: none; }
+  #nightHours .end { transform: translateX(-100%); }
   #nightSummary { margin: 3px 0 0; padding: 14px 16px; text-align: center; }
   #nightList:empty { display: none; }
   .pager button:disabled { opacity: .3; }
-  .night { display: flex; padding: 12px 16px; font-variant-numeric: tabular-nums; }
-  .night b { flex: 0 0 70px; font-weight: 600; color: var(--txt-hi); }
+  .night { display: flex; align-items: baseline; padding: 12px 14px; font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .night b { flex: 0 0 52px; font-size: 16px; font-weight: 600; color: var(--txt-hi); }
   .night span { flex: 1 1 auto; }
   summary { position: relative; padding: 18px 40px 18px 16px; color: var(--txt-hi); list-style: none; touch-action: manipulation; }
   summary::-webkit-details-marker { display: none; }
@@ -361,7 +386,7 @@
   .seg button:last-child { border-radius: 8px 24px 24px 8px; }
   .seg button[aria-pressed="true"] { background: var(--main); color: var(--main-txt); font-weight: 700; border-radius: 24px; }
   .seg button[aria-pressed="true"]:before { content: "\2713\00a0"; }
-  #pSettings .seg button:before, #histRange button:before { content: none; } /* tri možnosti: so znakom ✓ sa na úzky displej nezmestia */
+  .seg.three button:before, #histRange button:before { content: none; } /* tri možnosti: so znakom ✓ sa na úzky displej nezmestia */
   .wide { width: 100%; min-height: 56px; margin-bottom: 8px; border-radius: 28px; font-weight: 600; }
   details .wide { display: block; width: auto; width: calc(100% - 24px); margin: 0 12px 12px; }
   /* viac akcií pod sebou = spojená skupina, nie rad samostatných tlačidiel */
@@ -418,15 +443,17 @@
     position: relative; height: 20px; border-radius: 10px;
     background: var(--well); overflow: hidden;
   }
-  #meterFill { position: absolute; top: 0; bottom: 0; left: 0; width: 0; background: var(--fill); }
-  #meterFill.over { background: var(--hot); }
+  .meter > div:first-child { position: absolute; top: 0; bottom: 0; left: 0; width: 0; background: var(--fill); }
+  .meter > .over:first-child { background: var(--hot); }
 
   #lasts { position: relative; overflow: hidden; }
-  /* Hlasitosť v izbe a limit na jednej stupnici −80 až −30 dB: posuvník −65 až −35 dB leží na jej 30 až 90 %. */
-  #limit { height: 48px; border-radius: 16px; background: var(--ctl); }
-  #limit input { position: absolute; top: 0; left: calc(30% - 22px); width: calc(60% + 44px); height: 48px; background: transparent; border-radius: 0; }
-  #limit input::-webkit-slider-runnable-track { height: 48px; }
-  #limit input::-webkit-slider-thumb {
+  /* Hlasitosť v izbe a limit na jednej stupnici. Pri dieťati −80 až −30 dB: posuvník −65 až −35 dB leží na jej 30 až 90 %.
+     U rodiča −80 až −20 dB: posuvník −65 až −25 dB leží na 25 až 91,67 %. */
+  .meter.limit { height: 48px; border-radius: 16px; background: var(--ctl); }
+  .limit input { position: absolute; top: 0; left: calc(30% - 22px); width: calc(60% + 44px); height: 48px; background: transparent; border-radius: 0; }
+  #pLimit input { left: calc(25% - 22px); width: calc(66.67% + 44px); }
+  .limit input::-webkit-slider-runnable-track { height: 48px; }
+  .limit input::-webkit-slider-thumb {
     width: 44px; height: 48px; border: 0; border-radius: 0; box-shadow: none;
     background: radial-gradient(circle, var(--txt-hi) 0, var(--txt-hi) 13px, transparent 14px), linear-gradient(var(--txt-hi), var(--txt-hi)) center / 4px 100% no-repeat;
   }
@@ -447,31 +474,32 @@
   /* Dva stĺpce na šírku; na výšku jeden (bez flex gap – Safari 15). */
   .cols { display: flex; flex-wrap: wrap; margin: 0 -8px; }
   .cols > div { flex: 1 1 250px; margin: 0 8px; min-width: 0; }
-  /* Výzva pri výpadku mikrofónu: výraznejšia ako hodiny, ale tlmená. */
+  /* Výzva pri výpadku mikrofónu v tme: výraznejšia ako hodiny, ale tlmená. Na svetle ju hovorí #countdownCap. */
   #micWarn {
     position: fixed; left: 0; right: 0; z-index: 4; pointer-events: none;
     bottom: 60px; bottom: calc(60px + env(safe-area-inset-bottom));
-    text-align: center; font-size: 15px; letter-spacing: .12em; text-transform: uppercase;
+    text-align: center; font-size: 17px; font-weight: 500;
     color: var(--n5); opacity: 0; transition: opacity 600ms ease;
   }
   #micWarn.show { opacity: 1; }
+  body[data-light="on"] #micWarn { opacity: 0; }
   /* Tlačidlo digestora – len pri svetle; ≥ 20 % plochy (naležato vpravo, na výšku dole). */
-  /* naležato končí na 77 % výšky – nad prepínačom v rohu */
+  /* naležato končí na 78 % výšky – nad prepínačom v rohu */
   #hoodBtn {
-    display: none; position: fixed; z-index: 5;
+    display: none; position: fixed; z-index: 5; isolation: isolate; overflow: hidden;
     flex-direction: column; align-items: center; justify-content: center;
-    right: 4vw; top: 14vh; top: 14svh; width: 32vw; height: 63vh; height: 63svh;
+    right: 16px; right: max(16px, env(safe-area-inset-right)); top: 5vh; top: 5svh; width: 33vw; height: 73vh; height: 73svh;
     min-height: 0; padding: 8px;
-    background: transparent; border: 3px solid currentColor; border-radius: 20px;
-    color: #000; opacity: .55;
+    background: #0000001a; border-radius: 36px; color: var(--ink);
     transition: opacity 600ms ease;
   }
   body[data-light="on"] #hoodBtn.enabled { display: flex; }
-  #hoodBtn:active { background: #0000001a; }
-  #hoodBtn.dim { color: var(--n7); opacity: .8; }
-  #hoodBtn.playing { background: #00000026; opacity: .75; }
-  #hoodBtn.dim.playing { background: var(--n7a); opacity: .9; }
-  #hoodBtn svg { width: 38%; max-width: 96px; height: auto; fill: currentColor; margin-bottom: 8px; }
+  #hoodBtn:active { background: #00000033; }
+  body.dim-light #hoodBtn { background: var(--n7a); }
+  /* koľko z času ešte ostáva */
+  #hoodFill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: #0000001f; z-index: -1; }
+  body.dim-light #hoodFill { background: var(--n7a); }
+  #hoodBtn svg { flex: 0 0 auto; width: 42%; max-width: 96px; height: auto; fill: currentColor; margin-bottom: 10px; }
   #hoodBtn.playing .fan { transform-origin: 24px 24px; animation: hoodspin .6s linear infinite; }
   @keyframes hoodspin { to { transform: rotate(360deg); } }
   /* Obmedziť pohyb (iOS): vrtuľa sa netočí, prepínače len preskočia; prelínanie svetla ostáva. */
@@ -479,14 +507,14 @@
     #hoodBtn.playing .fan { animation: none; }
     .knob:after { transition: none; }
   }
-  .hood-sub { margin-top: 8px; font-size: 21px; letter-spacing: .04em; white-space: nowrap; font-variant-numeric: tabular-nums; }
-  /* naležato: hodiny a odpočet uhnú doľava (aj počas zhasínania, aby neposkočili) */
+  .hood-sub { font-size: 32px; font-weight: 700; letter-spacing: -.04em; line-height: 1.1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  #hoodBtn.playing .hood-sub { font-size: 26px; }
+  /* naležato: čísla nesiahajú pod tlačidlo (aj počas zhasínania, aby neposkočili) */
   body.hood-on #face { padding-right: 38vw; }
   @media (orientation: portrait) {
-    #hoodBtn { left: 8vw; right: auto; top: auto; bottom: 64px; width: 84vw; height: 25vh; height: 25svh; }
-    body.hood-on #face { padding-right: 8px; padding-bottom: calc(25vh + 64px); padding-bottom: calc(25svh + 64px); }
-    /* výzva mikrofónu nad tlačidlom digestora, nie cez jeho rám */
-    body.hood-on[data-light="on"] #micWarn { bottom: calc(25vh + 72px); bottom: calc(25svh + 72px); }
+    #hoodBtn { flex-direction: row; left: 5vw; right: auto; top: auto; bottom: 60px; bottom: calc(60px + env(safe-area-inset-bottom)); width: 90vw; height: 25vh; height: 25svh; }
+    #hoodBtn svg { width: 27%; margin: 0 18px 0 0; }
+    body.hood-on #face { padding-right: 18px; padding-bottom: calc(25vh + 60px); padding-bottom: calc(25svh + 60px + env(safe-area-inset-bottom)); }
   }
   @media (orientation: portrait) {
     /* na výšku je vybraná noc hneď pod grafom, priemery až za ňou */
@@ -498,7 +526,14 @@
   @media (orientation: landscape) {
     /* celý úvod nastavení aj s lištami Safari na jednu obrazovku iPhonu SE */
     .phead { padding: 4px 0; padding-top: max(4px, env(safe-area-inset-top)); }
-    #panel > #menu:not([hidden]) { grid-template-columns: 1.25fr 1fr 1fr; grid-template-rows: minmax(88px, 1fr) minmax(88px, 1fr) auto; padding-top: 4px; }
+    #panel { padding-bottom: 16px; padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+    #home { padding-top: 4px; }
+    #menu { grid-template-columns: 1.25fr 1fr 1fr; grid-template-rows: minmax(88px, 1fr) minmax(88px, 1fr) auto; }
+    body.parent-on #home { flex-direction: row; }
+    body.parent-on #pHome { flex: 0 0 42%; margin-right: 8px; }
+    body.parent-on .tile.hero { max-height: none; }
+    body.parent-on #menu { flex: 1 1 auto; grid-template-columns: 1fr 1fr; grid-template-rows: minmax(88px, 1fr) minmax(88px, 1fr) auto; }
+    body.parent-on #menu .tile:not(.slim) { min-height: 0; }
     .tile { padding: 10px 14px; }
     .tile b { padding-bottom: 2px; }
     .tile small { font-size: 19px; font-size: min(20px, 3.4vw); }
@@ -506,26 +541,28 @@
     .tile[data-page="pgSound"] { grid-column: 1; grid-row: 1 / 3; min-height: 0; }
     .tile[data-page="pgSound"] small { font-size: 38px; font-size: min(40px, 5.8vw); }
     .tile[data-page="pgSound"] em { font-size: 16px; }
-    .tile[data-page="pgHelp"] { min-height: 44px; padding: 4px 14px; }
-    .tile[data-page="pgHelp"] small { font-size: 14px; }
-    #micWarn { bottom: 14px; }
+    .tile.slim { min-height: 44px; padding: 4px 14px; }
+    .tile.slim small { font-size: 14px; }
+    #micWarn { bottom: 50px; }
+    .night { font-size: 13px; font-size: min(14px, 2.3vw); }
+    .avg { flex-wrap: wrap; }
+    .avg div { flex: 0 0 50%; padding-bottom: 10px; }
   }
   /* ---------- Vysielačka ---------- */
   /* Znak na telefóne pri dieťati: či práve niekto počúva. */
   #monBadge {
     display: none; position: fixed; z-index: 4; pointer-events: none; white-space: nowrap;
     left: 20px; left: max(20px, env(safe-area-inset-left));
-    top: 14px; top: calc(14px + env(safe-area-inset-top));
-    font-size: 13px; color: var(--n3);
+    bottom: 21px; bottom: calc(13px + max(8px, env(safe-area-inset-bottom)));
+    font-size: 13px; font-weight: 500; color: var(--n3);
   }
   body.mon-on #monBadge { display: block; }
-  body[data-light="on"] #monBadge { color: #000000b3; }
-  body.dim-light[data-light="on"] #monBadge { color: var(--n7); }
+  body[data-light="on"] #monBadge { color: var(--ink-soft); }
   @media (orientation: portrait) {
-    #monBadge { top: auto; bottom: 22px; bottom: calc(14px + max(8px, env(safe-area-inset-bottom))); }
-    /* na výšku pod seba, vpravo dole je prepínač zvuku */
+    /* na výšku pod seba, vpravo dole je prepínač zvuku; dlhé meno sa skráti */
+    #monBadge { bottom: 13px; bottom: calc(5px + max(8px, env(safe-area-inset-bottom))); line-height: 1.3; }
     #monBadgeDot { display: none; }
-    #monBadgeWho { display: block; padding-left: 1.2em; }
+    #monBadgeWho { display: block; max-width: calc(100vw - 168px); overflow: hidden; text-overflow: ellipsis; }
   }
   /* Pozvánka a jej naskenovanie: jedna obrazovka nad svetlom, nastaveniami aj rodičom. */
   #pair {
@@ -535,36 +572,12 @@
     padding: 0 max(16px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
   }
   #pair:focus { outline: none; }
-  #pair[hidden], #pair [hidden] { display: none; }
   #monQr { display: block; width: 280px; height: 280px; margin: 12px auto; border-radius: 28px; }
   #scanView { position: relative; width: 280px; height: 280px; margin: 12px auto; border-radius: 28px; overflow: hidden; background: var(--card); }
   #scanVideo { display: block; width: 100%; height: 100%; object-fit: cover; opacity: .75; }
   #scanNote { min-height: 44px; text-align: center; }
   @media (max-height: 400px) { #monQr, #scanView { width: 244px; height: 244px; margin: 0 auto; } }
   .card.acts > #monScan.main { min-height: 72px; font-size: 20px; font-weight: 700; letter-spacing: -.015em; background: var(--main); color: var(--main-txt); }
-  .steps { margin: 0; padding: 16px 16px 16px 38px; }
-  .steps li + li { margin-top: 8px; }
-  .steps li::marker { color: var(--hot); font-weight: 700; }
-  .steps b { color: var(--txt-hi); font-weight: 600; }
-
-  #parent {
-    position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 20;
-    background: var(--page); color: var(--txt);
-    overflow-y: auto; -webkit-overflow-scrolling: touch;
-    padding: 16px;
-    padding: calc(16px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
-  }
-  #parent > div { max-width: 480px; margin: 0 auto; }
-  #parent h1 { font-size: 34px; letter-spacing: -.03em; }
-  #parent p { margin: 12px 16px; }
-  #pIdle h1 { margin: 0 16px; }
-  #parent .big { min-height: 112px; margin: 12px 0; border-radius: 36px; font-size: 26px; letter-spacing: -.02em; line-height: 1.1; font-weight: 700; background: var(--main); color: var(--main-txt); }
-  #pPushOn { margin: 12px 0; }
-  /* Úloha telefónu je vždy hore: ktorý je tento a ktorý je pri dieťati. */
-  #parent #pRole { margin-bottom: 24px; font-size: 15px; text-align: center; color: var(--n6); }
-  #pRole b { display: block; font-size: 18px; font-weight: 600; }
-  #pToChild { margin: 12px 0 0; }
-  #parent #pToChildNote { margin: 6px 16px 12px; text-align: center; }
   .phone { line-height: 1.25; }
   .phone b { display: block; font-weight: 600; color: var(--txt-hi); word-break: break-word; }
   .phone small { display: block; font-size: 14px; }
@@ -575,39 +588,73 @@
   }
   label.item > span { flex: 0 0 auto; font-size: 15px; }
   #phoneRows:empty { display: none; }
+  #pTopic { word-break: break-all; color: var(--txt-hi); -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+  .steps { margin: 0; padding: 16px 16px 16px 38px; }
+  .steps li + li { margin-top: 8px; }
+  .steps li::marker { color: var(--hot); font-weight: 700; }
+  .steps b { color: var(--txt-hi); font-weight: 600; }
+
+  /* ---------- Telefón u rodiča: počúvanie a alarm ---------- */
+  #parent {
+    position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 20;
+    display: flex; flex-direction: column; overflow-y: auto; -webkit-overflow-scrolling: touch;
+    background: var(--page); color: var(--txt);
+    padding: 8px 16px 14px;
+    padding: calc(8px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  }
+  #parent > * { flex: 0 0 auto; }
+  body.parent-on #panel { z-index: 25; }
+  #pBar { display: flex; align-items: center; min-height: 48px; }
+  /* Úloha telefónu a koho počúva je vždy hore. */
+  #pKid { display: block; margin-top: 3px; font-size: 20px; font-weight: 700; letter-spacing: -.02em; color: var(--txt-hi); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #pKid:before { content: "\25CB\00a0"; }
   #pKid.up:before { content: "\25CF\00a0"; }
-  #pRun { text-align: center; }
-  #pRun > .meter { background: var(--track); } /* na čiernej, nie v karte */
-  #pClock { font-size: 56px; font-weight: 200; font-variant-numeric: tabular-nums; color: var(--n3); margin: 4vh 0 3vh; }
-  /* Beh v noci: takmer čierna obrazovka, len tlmené písmo. */
-  #pState { font-size: 26px; font-weight: 600; color: var(--n6); }
-  #pWhy { min-height: 44px; margin: 8px 0 20px; font-size: 16px; color: var(--n6); }
-  #pFill { position: absolute; top: 0; bottom: 0; left: 0; width: 0; background: var(--n4); }
-  #pFill.over { background: var(--n6); }
-  #pMark { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--acc); }
-  #pMore, #pStop, #pSwap { display: block; width: 100%; margin-top: 12px; background: transparent; color: var(--n6); }
-  #pWarn { font-size: 14px; }
-  #pWarn:empty { display: none; }
-  #pSettings { text-align: left; padding-top: 8px; }
-  #pTopic { word-break: break-all; color: var(--txt-hi); -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
-  #parent.alarm { background: var(--alarm); color: #000; }
-  #parent.alarm h1, #parent.alarm p, #parent.alarm #pClock, #parent.alarm #pState, #parent.alarm #pWhy { color: #000; }
-  #parent.alarm #pState { font-size: 34px; }
-  #parent.alarm #pMute { margin-top: 20px; min-height: 72px; font-size: 20px; }
-  #parent.alarm #pMore, #parent.alarm #pStop, #parent.alarm #pSwap, #parent.alarm #pRole { color: #000; }
-  /* kým sa nepočúva, je úloha telefónu v karte; počas počúvania ostáva obrazovka takmer čierna */
-  #parent:not(.alarm) > #pRole.idle { padding: 14px; background: var(--card); border-radius: 24px; color: var(--txt-hi); }
-  #pOthers .wide, #pRunScan { margin: 12px 0 0; }
-  #parent:not(.alarm) #pOthers .wide { background: var(--card); color: var(--n6); } /* počas počúvania tlmené ako ostatné */
-  #parent.alarm #pSettings { color: var(--txt); background: #000; padding: 16px; border-radius: 28px; }
-  #parent.alarm #pSettings p { color: var(--txt); }
-  #parent #pSettings p { margin: 0 16px 12px; }
-  #parent #pSettings details p { margin: 0; }
-  /* u rodiča sa z nastavení otvára len história */
-  body.parent-on #panel { z-index: 25; }
-  body.parent-on #panelBack { display: none; }
-  body.parent-on #toast, body.pair-open #toast { z-index: 30; color: var(--txt-hi); }
+  #pMore { flex: 0 0 48px; width: 48px; padding: 0; margin-left: 8px; }
+  #pMore svg { display: block; width: 24px; height: 24px; margin: 0 auto; fill: none; stroke: var(--txt-hi); stroke-width: 1.8; stroke-linecap: round; }
+  #parent > #pView { flex: 1 0 auto; display: flex; flex-direction: column; padding: 4px 0 6px; }
+  /* na vyššom displeji je celá skupina v strede voľného miesta, pri alarme dole pri tlačidlách */
+  #pView:before, #pView:after { content: ""; flex: 1 1 auto; }
+  #parent.alarm #pView:after { display: none; }
+  #pView p { margin: 0; min-height: 21px; font-size: 15px; line-height: 21px; }
+  #pView #pWarn { min-height: 0; margin-bottom: 8px; }
+  #pView #pWarn:empty { display: none; }
+  #pClock {
+    margin: 0 0 2.5vh -.05em; font-size: 104px; font-size: min(33vw, 150px); font-weight: 200; letter-spacing: -.02em; line-height: 1;
+    white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--n4);
+  }
+  #pState { font-size: 30px; font-weight: 700; letter-spacing: -.03em; line-height: 1.1; color: var(--n7); }
+  #pMeter { height: 44px; margin: 12px 0 10px; border-radius: 16px; background: var(--card); }
+  #pMeter #pFill { background: var(--n3); transition: width 400ms linear; }
+  #pMeter #pFill.over { background: var(--n6); }
+  #pMark { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1px; background: var(--n7); }
+  #pActs .wide, #pActs .tile { margin: 8px 0 0; width: 100%; }
+  #pActs .wide { min-height: 52px; padding: 0 16px; text-align: left; background: var(--ctl); color: var(--txt); }
+  #pActs .tile.slim { min-height: 52px; }
+  #pActs .wide:active, #pActs .tile:active, #pMore:active { background: var(--press); }
+  #pRemote { display: flex; }
+  #pRemote .tile { flex: 1 1 0; min-width: 0; min-height: 96px; padding-left: 16px; }
+  #pRemote .tile + .tile { margin-left: 8px; }
+  /* Hlavná akcia: pri alarme čierna na farbe svetla, v pokoji len jasnejší text. */
+  #pActs .main { min-height: 84px; padding: 0 22px; font-size: 22px; font-weight: 700; letter-spacing: -.02em; line-height: 1.15; border-radius: 32px; background: var(--main); color: var(--main-txt); }
+  #parent.alarm .main { background: #000; }
+  #parent.alarm .wide { padding: 0 22px; }
+  #parent.alarm #pClock { margin: 0 0 14px -.04em; font-size: 20vw; font-size: min(20vw, 96px); font-weight: 700; letter-spacing: -.05em; line-height: .9; color: #000; opacity: .45; }
+  #parent.alarm #pState { font-size: 52px; font-size: min(52px, 15.6vw); font-weight: 800; letter-spacing: -.055em; line-height: .95; color: #000; }
+  #parent.alarm #pView p { min-height: 0; margin: 14px 0 0; font-size: 17px; font-weight: 500; line-height: 1.35; }
+  #parent.alarm #pMeter, #parent.alarm #pTonight, #parent.alarm #pRemote { display: none; }
+  #parent.alarm > #pView { padding-bottom: 12px; }
+  @media (max-height: 580px) and (orientation: portrait) { #parent.alarm #pClock { display: none; } }
+  @media (orientation: landscape) {
+    #parent { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto 1fr; grid-column-gap: 20px; }
+    #pBar { grid-column: 1 / -1; }
+    #pActs { align-self: end; }
+    #pClock { font-size: 17vw; font-size: min(17vw, 30vh); font-size: min(17vw, 30svh); }
+    #parent.alarm #pClock { display: none; }
+    #parent.alarm #pState { font-size: 44px; font-size: min(7.6vw, 52px); }
+    #pTonight small { white-space: nowrap; }
+    #pRemote .tile { min-height: 84px; }
+    #pRemote svg { width: 20px; height: 20px; }
+  }
 </style>
 </head>
 <body>
@@ -618,23 +665,26 @@
 <div id="bigClock" aria-hidden="true"></div>
 <div id="face">
   <div id="clock" aria-hidden="true"></div>
-  <div id="countdown" aria-live="off"></div>
-  <div id="countdownCap">do zhasnutia</div>
+  <div id="left">
+    <div id="countdown" aria-live="off"></div>
+    <div id="countdownCap">do zhasnutia</div>
+  </div>
 </div>
 
 <div id="lastLight"></div>
 <div id="monBadge" role="status"><span id="monBadgeRole"></span><span id="monBadgeDot"></span><span id="monBadgeWho"></span></div>
-<button type="button" id="listenBtn" aria-label="Počúvanie zvuku"></button>
-<div id="micWarn" role="status">Mikrofón nepočúva – ťukni</div>
+<button type="button" id="listenBtn" aria-label="Rozsvietenie na zvuk"></button>
+<div id="micWarn" role="status">Mikrofón nejde – ťukni</div>
 <button type="button" id="hoodBtn" aria-label="Digestor – upokojujúci zvuk">
   <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="none" stroke="currentColor" stroke-width="2.5"/><g class="fan"><circle cx="24" cy="24" r="3.5"/><path id="blade" d="M24 20.5C20.5 16 20.8 9 25 6.2C29 8.6 28.6 15.6 24 20.5Z"/><use href="#blade" transform="rotate(120 24 24)"/><use href="#blade" transform="rotate(240 24 24)"/></g></svg>
   <span class="hood-sub" id="hoodSub"></span>
+  <i id="hoodFill"></i>
 </button>
 
 <div id="panel" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="panelTitle">
   <div class="phead">
     <button type="button" id="panelBack" aria-label="Späť na všetky nastavenia" hidden></button>
-    <h1 id="panelTitle">Nastavenia</h1>
+    <div class="ptitle"><span id="panelRole" hidden>Tento telefón je u rodiča</span><h1 id="panelTitle">Nastavenia</h1></div>
     <button type="button" id="closePanel" aria-label="Zavrieť"></button>
   </div>
 
@@ -643,7 +693,18 @@
     <button type="button" class="wide" id="micStart">Spustiť mikrofón</button>
   </div>
 
-  <!-- Úvod nastavení: každá dlaždica hneď ukazuje, čo je nastavené. -->
+  <!-- Úvod nastavení: každá dlaždica hneď ukazuje, čo je nastavené. U rodiča je to zároveň domovská obrazovka,
+       kým nepočúva: hore je, koho počúvať, a dlaždice zvuku, svetla a digestora nahradia upozornenie a počúvanie. -->
+  <div id="home">
+  <div id="pHome" hidden>
+    <button type="button" class="tile hero" id="pStart">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4.2 4.2 0 0 1 0 6M18.3 6.2a8.2 8.2 0 0 1 0 11.6"/></svg>
+      <span><b>Počúvať</b><small id="pStartName"></small></span>
+    </button>
+    <div id="pKids"></div>
+    <p class="small" id="pIdleNote"></p>
+    <button type="button" class="wide" id="pScan">Naskenovať pozvánku</button>
+  </div>
   <div id="menu">
     <button type="button" class="tile" data-page="pgSound">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 10v4"/></svg>
@@ -665,10 +726,21 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></svg>
       <span><b>Zobudenia</b><small id="mNight"></small><em></em></span>
     </button>
-    <button type="button" class="tile" data-page="pgHelp">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.7a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.1.9-1.1 1.8M12 16.9v.1"/></svg>
-      <span><b>Pomoc a denník</b><small id="mHelp"></small></span>
+    <button type="button" class="tile" data-page="pgPush" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 21h4"/></svg>
+      <span><b>Upozornenie</b><small id="mPush"></small><em></em></span>
     </button>
+    <button type="button" class="tile" data-page="pgListen" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 10v4"/></svg>
+      <span><b>Počúvanie</b><small id="mListen"></small><em></em></span>
+    </button>
+    <button type="button" class="tile slim" data-page="pgHelp">
+      <span><b>Pomoc</b><small id="mHelp"></small></span>
+    </button>
+    <button type="button" class="tile slim on" id="newVersion" hidden>
+      <span><b></b><small>Obnoviť appku</small></span>
+    </button>
+  </div>
   </div>
 
   <div class="page" id="pgSound" hidden>
@@ -682,17 +754,17 @@
           <div class="item">
             <span>Od</span>
             <div class="stepper">
-              <button type="button" id="fromDown" aria-label="Počúvať od skôr">−</button>
+              <button type="button" id="fromDown" aria-label="Rozsvietiť od skôr">−</button>
               <output id="fromVal"></output>
-              <button type="button" id="fromUp" aria-label="Počúvať od neskôr">+</button>
+              <button type="button" id="fromUp" aria-label="Rozsvietiť od neskôr">+</button>
             </div>
           </div>
           <div class="item">
             <span>Do</span>
             <div class="stepper">
-              <button type="button" id="toDown" aria-label="Počúvať do skôr">−</button>
+              <button type="button" id="toDown" aria-label="Rozsvietiť do skôr">−</button>
               <output id="toVal"></output>
-              <button type="button" id="toUp" aria-label="Počúvať do neskôr">+</button>
+              <button type="button" id="toUp" aria-label="Rozsvietiť do neskôr">+</button>
             </div>
           </div>
           </div>
@@ -707,7 +779,7 @@
         <div class="card">
           <div class="item block">
             <div class="rh">Rozsvietiť od <b id="thresholdVal"></b></div>
-            <div class="meter" id="limit"><div id="meterFill"></div><input type="range" id="threshold" min="-65" max="-35" step="1" aria-label="Rozsvietiť od hlasitosti"></div>
+            <div class="meter limit"><div id="meterFill"></div><input type="range" id="threshold" min="-65" max="-35" step="1" aria-label="Rozsvietiť od hlasitosti"></div>
             <div class="hint-row"><span>Teraz v izbe</span><span id="levelVal">–</span></div>
             <p class="hint">Keď zvuk prejde za čiaru, svetlo sa rozsvieti.</p>
           </div>
@@ -723,10 +795,9 @@
         </div>
         <div class="card acts">
           <button type="button" class="wide" id="soundTest">Otestovať zvuk (1 min)</button>
-          <button type="button" class="wide" id="calibrate">Nastaviť podľa ticha (5 s)</button>
+          <button type="button" class="wide" id="calibrate">Nastaviť limit podľa ticha</button>
         </div>
         <p class="small" id="soundHit"></p>
-        <p class="small">V tichej izbe nastaví limit za teba.</p>
       </div>
     </div>
   </div>
@@ -735,7 +806,7 @@
     <div class="cols">
       <div>
         <div class="card">
-          <div class="item">
+          <div class="item kid-only">
             <span>Svieti</span>
             <div class="stepper">
               <button type="button" id="minDown" aria-label="Svieti kratšie">−</button>
@@ -744,15 +815,16 @@
             </div>
           </div>
           <div class="item block">
-            <div class="rh">Farba</div>
+            <div class="rh kid-only">Farba</div>
             <div class="seg">
               <button type="button" id="colOrange" data-color="orange">Oranžová</button>
               <button type="button" id="colRed" data-color="red">Červená</button>
             </div>
           </div>
         </div>
+        <p class="small par-only">Farba platí len pre tento telefón. Červená v noci oslňuje najmenej.</p>
       </div>
-      <div>
+      <div class="kid-only">
         <div class="card">
           <div class="item block">
             <div class="rh">Intenzita <b id="intensityVal"></b></div>
@@ -779,7 +851,7 @@
           <div class="card">
           <button type="button" class="role" id="roleChild" aria-pressed="false">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 5c0-1.8 1-2.8 2.6-2.6M9 12v.1M15 12v.1M9.2 16a3.6 3.6 0 0 0 5.6 0"/></svg>
-            <span><b>Pri dieťati</b><small>Posiela zvuk z izby</small></span>
+            <span><b>Pri dieťati</b><small id="roleChildVal"></small></span>
           </button>
           <button type="button" class="role" id="roleParent" aria-pressed="false">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4.2 4.2 0 0 1 0 6M18.3 6.2a8.2 8.2 0 0 1 0 11.6"/></svg>
@@ -787,7 +859,7 @@
           </button>
           <button type="button" class="role" id="roleOff" aria-pressed="true">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></svg>
-            <span><b>Vysielačka vypnutá</b><small>Iba nočné svetlo</small></span>
+            <span><b>Vysielačka vypnutá</b><small id="roleOffVal"></small></span>
           </button>
           </div>
         </div>
@@ -858,6 +930,7 @@
             <div aria-live="polite"><span id="nightTitle"></span> <b id="nightCount"></b></div>
             <button type="button" id="nightNext" aria-label="Ďalšia noc">›</button>
           </div>
+          <div class="item block" id="nightLine" role="img"><div id="nightMarks"></div><div id="nightHours"></div></div>
           <p class="small" id="nightSummary"></p>
           <div id="nightList"></div>
         </div>
@@ -865,16 +938,77 @@
     </div>
   </div>
 
+  <!-- Len u rodiča -->
+  <div class="page" id="pgPush" hidden>
+    <div class="cols">
+      <div>
+        <div class="card">
+          <button type="button" class="switch" id="pPushOn" aria-pressed="false">
+            <span>Upozorniť tento telefón<small id="pPushVal"></small></span><span class="knob"></span>
+          </button>
+        </div>
+        <p class="small">Keď sa počúvajúci telefón vybije alebo stratí internet, alarm nespustí. Vtedy sem príde upozornenie.</p>
+        <p class="small" id="pPushNote"></p>
+        <button type="button" class="wide" id="pPush">Vyskúšať upozornenie</button>
+      </div>
+      <div>
+        <div class="card">
+          <details><summary>Záloha cez appku ntfy</summary>
+            <p>Upozornenia pošle aj tam, no nie vždy prídu. Názov odberu:</p>
+            <p id="pTopic"></p>
+            <button type="button" class="wide" id="pTopicCopy">Kopírovať názov</button></details>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="page" id="pgListen" hidden>
+    <div class="cols">
+      <div>
+        <div class="card">
+          <div class="item block" id="pThrBox">
+            <div class="rh">Limit hlasitosti <b id="pThrVal"></b></div>
+            <div class="meter limit" id="pLimit"><div id="pLimitFill"></div><input type="range" id="pThr" min="-65" max="-25" step="1" aria-label="Limit hlasitosti"></div>
+            <p class="hint">Tichšie zvuky z izby nepočuješ.</p>
+          </div>
+          <button type="button" class="switch" id="pAlways" aria-pressed="false">
+            <span>Počúvať stále, bez limitu<small id="pAlwaysVal"></small></span><span class="knob"></span>
+          </button>
+        </div>
+        <button type="button" class="wide" id="pTest">Vyskúšať alarm</button>
+      </div>
+      <div>
+        <div class="card">
+          <div class="item block">
+            <div class="rh">Zosilnenie zvuku</div>
+            <div class="seg three">
+              <button type="button" id="pBoost0">Žiadne</button>
+              <button type="button" id="pBoost12">Stredné</button>
+              <button type="button" id="pBoost24">Silné</button>
+            </div>
+          </div>
+          <button type="button" class="switch" id="pRelay" aria-pressed="false">
+            <span>Aj mimo domácej Wi-Fi<small id="pRelayVal"></small></span><span class="knob"></span>
+          </button>
+        </div>
+        <p class="small">Doma ide zvuk priamo cez Wi-Fi, inde zašifrovaný cez internet.</p>
+      </div>
+    </div>
+  </div>
+
   <div class="page" id="pgHelp" hidden>
     <div class="cols">
       <div>
-        <h2>Tipy pre telefón pri postieľke</h2>
+        <h2>Tipy pre tento telefón</h2>
         <div class="card">
           <details><summary>Aby displej nezhasol</summary>
             <p id="lockInfo">Nastavenia → Displej a jas → Automatické zamknutie → Nikdy.</p>
             <p class="ios">Vypni Režim nízkej spotreby, ten zamyká displej po 30 s.</p>
             <p class="android">Vypni Šetrič batérie a telefón nechaj na nabíjačke.</p></details>
-          <details><summary>Ako povoliť mikrofón</summary>
+          <details class="android" id="installTip"><summary>Aby sa otvárala ako appka</summary>
+            <p>V Chrome ťukni vpravo hore na tri bodky → Pridať na plochu alebo Inštalovať. Otvorí sa na celú obrazovku, bez líšt.</p>
+            <button type="button" class="wide" id="install" hidden>Pridať na plochu</button></details>
+          <details class="kid-only"><summary>Ako povoliť mikrofón</summary>
             <p id="micTip"></p>
             <p class="ios safari">Povoľ ho len tejto stránke, potom v noci nevyskočí biela výzva.</p>
             <p class="android">Keď sa Chrome pýta sám, vyber „Povoliť pri návšteve webu“. Pri „Povoliť tentokrát“ sa nabudúce opýta znova.</p></details>
@@ -882,7 +1016,7 @@
             <p>Zapni v telefóne Tmavý vzhľad: Nastavenia → Displej a jas → Tmavý.</p></details>
           <details class="android"><summary>Aby boli lišty Chromu tmavé</summary>
             <p>Zapni v telefóne Tmavý motív: Nastavenia → Obrazovka a dotyk → Tmavý motív.</p></details>
-          <details class="ios"><summary>Aby bežal týždne bez dotyku</summary>
+          <details class="ios kid-only"><summary>Aby bežal týždne bez dotyku</summary>
             <p>Vypni automatické aktualizácie iOS a nechaj stále zapnuté „Nerušiť“.<span class="safari"> V Safari nechaj otvorenú len túto kartu.</span></p></details>
           <details class="android"><summary>Aby bežal celú noc</summary>
             <p>Zapni „Nerušiť“ a nechaj Chrome otvorený na tejto karte. Keď prepneš inam, mikrofón sa môže zastaviť.</p></details>
@@ -903,75 +1037,36 @@
   </div>
 </div>
 
+<!-- Telefón u rodiča počas počúvania a pri alarme. -->
 <div id="parent" hidden>
-  <div id="pRole"><b>Tento telefón je u rodiča</b><span id="pKid"></span></div>
-  <div id="pIdle">
-    <h1 id="pIdleTitle"></h1>
-    <p id="pIdleNote"></p>
-    <button type="button" class="wide big" id="pStart">Začať počúvať</button>
-    <div id="pKids"></div>
-    <button type="button" class="wide" id="pScan">Naskenovať pozvánku</button>
-    <p class="small" id="pLock"></p>
-    <button type="button" class="wide" id="pToChild"></button>
-    <p class="small" id="pToChildNote"></p>
-    <button type="button" class="switch" id="pPushOn" aria-pressed="false">
-      <span>Upozorniť ma, keď počúvanie vypadne<small id="pPushVal"></small></span><span class="knob"></span>
-    </button>
-    <p class="small" id="pPushNote"></p>
-    <div class="card acts">
-      <button type="button" class="wide" id="pNights">História zobudení</button>
-      <button type="button" class="wide" id="pInvite">Pozvať ďalší telefón</button>
-      <button type="button" class="wide" id="pToLight">Vypnúť vysielačku</button>
-    </div>
+  <div id="pBar">
+    <div class="ptitle"><span id="pRole"></span><b id="pKid"></b></div>
+    <button type="button" id="pMore" aria-label="Nastavenia"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.4"/><circle cx="8" cy="17" r="2.4"/></svg></button>
   </div>
-  <div id="pRun" hidden>
+  <div id="pView">
     <div id="pClock" aria-hidden="true"></div>
     <div id="pState" role="status"></div>
-    <div id="pWhy"></div>
-    <div class="meter" role="img" aria-label="Hlasitosť v izbe"><div id="pFill"></div><div id="pMark"></div></div>
+    <div class="meter" id="pMeter" role="img" aria-label="Hlasitosť v izbe"><div id="pFill"></div><div id="pMark"></div></div>
+    <p id="pWhy"></p>
     <p id="pWarn"></p>
-    <button type="button" class="wide" id="pMute" hidden>Stíšiť alarm na 2 minúty</button>
+  </div>
+  <div id="pActs">
+    <button type="button" class="wide main" id="pGo" hidden></button>
+    <button type="button" class="wide main" id="pMute" hidden>Stíšiť alarm na 2 minúty</button>
+    <button type="button" class="tile slim" id="pTonight"><span><b>Dnešná noc</b><small id="pTonightVal"></small></span></button>
+    <div id="pRemote" hidden>
+      <button type="button" class="tile" id="pLight">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/></svg>
+        <span><b>Svetlo</b><small id="pLightVal"></small><em></em></span>
+      </button>
+      <button type="button" class="tile" id="pHood">
+        <svg viewBox="0 0 48 48" aria-hidden="true" class="big"><circle cx="24" cy="24" r="20"/><use href="#blade"/><use href="#blade" transform="rotate(120 24 24)"/><use href="#blade" transform="rotate(240 24 24)"/></svg>
+        <span><b>Digestor</b><small id="pHoodVal"></small><em></em></span>
+      </button>
+    </div>
     <div id="pOthers"></div>
     <button type="button" class="wide" id="pRunScan" hidden>Naskenovať pozvánku</button>
-    <button type="button" id="pMore">Nastavenia</button>
-    <div id="pSettings" hidden>
-      <div class="card">
-        <div class="item block">
-          <div class="rh">Limit hlasitosti <b id="pThrVal"></b></div>
-          <input type="range" id="pThr" min="-65" max="-25" step="1" aria-label="Limit hlasitosti">
-          <div class="hint-row"><span>← aj tichšie zvuky</span><span>len hlasné →</span></div>
-        </div>
-        <button type="button" class="switch" id="pAlways" aria-pressed="false">
-          <span>Počúvať stále, bez limitu<small id="pAlwaysVal"></small></span><span class="knob"></span>
-        </button>
-        <div class="item block">
-          <div class="rh">Zosilnenie zvuku</div>
-          <div class="seg">
-            <button type="button" id="pBoost0">Žiadne</button>
-            <button type="button" id="pBoost12">Stredné</button>
-            <button type="button" id="pBoost24">Silné</button>
-          </div>
-        </div>
-      </div>
-      <div class="card">
-        <button type="button" class="switch" id="pRelay" aria-pressed="false">
-          <span>Aj mimo domácej Wi-Fi<small id="pRelayVal"></small></span><span class="knob"></span>
-        </button>
-      </div>
-      <p class="small">Doma ide zvuk priamo cez Wi-Fi, inde zašifrovaný cez internet.</p>
-      <button type="button" class="wide" id="pTest">Vyskúšať alarm</button>
-      <button type="button" class="wide" id="pPush">Vyskúšať upozornenie</button>
-      <p class="small">Upozornenia sa zapínajú na obrazovke pred počúvaním.</p>
-      <div class="card">
-        <details><summary>Denník a záloha cez ntfy</summary>
-          <p>Upozornenia pošle aj do appky ntfy, no nie vždy prídu. Názov odberu:</p>
-          <p id="pTopic"></p>
-          <button type="button" class="wide" id="pTopicCopy">Kopírovať názov</button>
-          <button type="button" class="wide" id="pLog">Kopírovať denník</button></details>
-      </div>
-    </div>
-    <button type="button" id="pSwap"></button>
-    <button type="button" id="pStop">Ukončiť počúvanie</button>
+    <button type="button" class="wide" id="pStop"></button>
   </div>
 </div>
 
@@ -1016,7 +1111,7 @@
   try { if (window.top !== window.self) return; } catch (e) { return; }
 
   // ---------- Konštanty ----------
-  var APP_VERSION = '4.2';
+  var APP_VERSION = '5.0';
   var STORAGE_KEY = 'nocne-svetlo-v1';
   var SETTINGS_VERSION = 7;
   var COLORS = { orange: '#FF5A00', red: '#FF1000' };
@@ -1050,7 +1145,7 @@
   var TICK_GAP_LOG_MS = 10 * 1000;       // „stránka stála“ do denníka
   var REFRESH_EVERY_MS = 3 * 60 * 60 * 1000; // preventívny čerstvý štart počas okna
   var LOG_KEY = 'nocne-svetlo-log';
-  var LOG_MAX = 50;
+  var LOG_MAX = 300;
   var LOG_SHOW = 10;
   var NIGHT_KEY = 'nocne-svetlo-svietenia';
   var NIGHT_KEEP_DAYS = 400;             // história rozsvietení
@@ -1061,6 +1156,7 @@
   var SHARED_KEY = 'nocne-svetlo-spolocne'; // spoločná história spárovaných telefónov
   var SHARED_CHECK_MS = 30 * 1000;       // ako často sa pozrie, či je čo poslať
   var SHARED_POLL_MS = 15 * 60 * 1000;   // ako často stiahnuť novinky
+  var SHARED_AFTER_MS = 40 * 1000;       // telefón pri dieťati záznam pošle najneskôr o SHARED_CHECK_MS
   var SHARED_WAIT_MS = 20 * 1000;        // server neodpovedá
   var SHARED_PAGE = 40;                  // záznamov v jednej správe
   var AVG_NIGHTS = 7, AVG_MIN_NIGHTS = 3;
@@ -1076,6 +1172,9 @@
   var TAP_RETRY_MS = 15 * 60 * 1000;     // „iOS chce ťuk“ po predošlom behu: znova skúsiť sám
   var TAP_RETRY_EVENT_MS = 30 * 1000;    // … pri návrate/otočení najviac raz za 30 s
   var CALIB_DONE_MS = 4000;
+  var REPEAT_AFTER_MS = 450, REPEAT_MS = 130; // podržané − alebo +
+  var VERSION_EVERY_MS = 6 * 60 * 60 * 1000;  // ako často sa pozrieť po novej verzii
+  var VERSION_RETRY_MS = 5 * 60 * 1000;       // … a kedy znova, keď nejde internet
   // Návody sa líšia podľa prehliadača (názvy položiek podľa slovenského pomocníka Chrome a Androidu).
   var ANDROID = /Android/i.test(navigator.userAgent || '');
   var PHONE = ANDROID ? 'Android' : (/iPhone|iPad/.exec(navigator.userAgent || '') || [''])[0]; // na rozlíšenie telefónov v textoch
@@ -1140,6 +1239,19 @@
   }
 
   function fmtDec(v) { return v.toFixed(1).replace('.', ','); }
+
+  /** 1 telefón, 2 telefóny, 5 telefónov. */
+  function fmtCount(n, one, few, many) { return n + ' ' + (n === 1 ? one : n > 1 && n < 5 ? few : many); }
+
+  /** Je verzia a novšia ako b? Porovnáva čísla, nie text (5.10 je novšia ako 5.9). */
+  function newer(a, b) {
+    var x = String(a).split('.'), y = String(b).split('.');
+    for (var i = 0; i < 3; i++) {
+      var d = (+x[i] || 0) - (+y[i] || 0);
+      if (d) return d > 0;
+    }
+    return false;
+  }
   function noop() {}
   function now() { return Date.now(); }
   function $(id) { return document.getElementById(id); }
@@ -1338,7 +1450,7 @@
   // Každý telefón pošle svoje záznamy na server a stiahne si záznamy ostatných. Server vidí len zašifrované dáta
   // (kľúč je z pozvánky). rec = čo je na serveri: ['w', telefón, začiatok, koniec, zvuk] = zobudenie,
   // ['r', telefón, noc] = appka v tú noc bežala, ['f', telefón, noc] = noc s neúplným záznamom.
-  var shared = { room: '', seq: 0, rec: {}, carry: [], dirty: true, busy: false, ws: null, timer: null, fails: 0, nextAt: 0, okAt: 0, ran: {}, part: {} };
+  var shared = { room: '', seq: 0, rec: {}, carry: [], dirty: true, busy: false, ws: null, timer: null, fails: 0, nextAt: 0, okAt: 0, pullAt: 0, ran: {}, part: {} };
 
   function sharedId(x) { return x[0] + x[1] + x[2]; }
 
@@ -1404,7 +1516,7 @@
   function sharedCheck() {
     var t = now();
     if (!sharedReady() || shared.busy || document.visibilityState === 'hidden' || t < shared.nextAt) return;
-    if (shared.dirty || t - shared.okAt >= SHARED_POLL_MS) sharedSync();
+    if (shared.dirty || t - shared.okAt >= SHARED_POLL_MS || (shared.pullAt && t >= shared.pullAt)) sharedSync();
   }
 
   function sharedKey(x) {
@@ -1433,6 +1545,7 @@
   /** Jedno krátke spojenie: stiahnuť, čo je nové, poslať, čo na serveri chýba, a skončiť. */
   function sharedSync() {
     shared.busy = true;
+    shared.pullAt = 0;
     var ws = null, over = false, key = mon.cfg.k, sending = [];
     var finish = function (why) {
       if (over) return;
@@ -1550,6 +1663,7 @@
   }
 
   function countRun() {
+    requestWakeLock(); // systém ho vie uvoľniť aj počas zobrazenia, napríklad pri slabej batérii
     var t = now(), step = (t - ran.at) / 60000, h = new Date(t).getHours();
     ran.at = t;
     if (!(step > 0 && step < 1) || (h < RAN_FROM_H && h >= RAN_TO_H)) return; // stránka stála alebo je deň
@@ -1570,9 +1684,9 @@
   function nightStart(source) {
     var t = now(), last = nights.list[nights.list.length - 1];
     // plač krátko po ťuknutí je nové zobudenie, ťuknutie krátko po plači patrí k nemu
-    var same = last && t >= last[1] && t - last[1] < NIGHT_MERGE_MS && (last[2] === 'sound' || source === 'manual');
+    var same = last && t >= last[1] && t - last[1] < NIGHT_MERGE_MS && (last[2] === 'sound' || source !== 'sound');
     if (same) last[1] = light.offAt;
-    else nights.list.push([t, light.offAt, source === 'manual' ? 'manual' : 'sound']);
+    else nights.list.push([t, light.offAt, source === 'sound' ? 'sound' : 'manual']); // zobudenie je len rozsvietenie na zvuk
     nights.list = nights.list.filter(function (x) { return x[0] > t - NIGHT_KEEP_DAYS * DAY_MS; });
     nights.open = true;
     saveNights();
@@ -1588,9 +1702,15 @@
     copyNight(last);
   }
 
-  function fmtAgo(ms) {
+  function fmtSpan(ms) {
     var min = Math.floor(ms / 60000), h = Math.floor(min / 60), m = min % 60;
     return h ? h + ' h' + (m ? ' ' + m + ' min' : '') : m + ' min';
+  }
+
+  /** Doplní vetu „naposledy pred …“; od jedného dňa stačia celé dni. */
+  function fmtAgo(ms) {
+    var d = Math.floor(ms / DAY_MS);
+    return !d ? fmtSpan(ms) : d === 1 ? 'dňom' : d + ' dňami';
   }
 
   /** Začiatok predošlého zobudenia (bez toho, ktoré práve svieti). */
@@ -1648,15 +1768,18 @@
     else setTile(el.mNight, 'Žiadne', 'zatiaľ bez záznamu');
     el.nightTitle.textContent = nightName(id);
     el.nightCount.textContent = rows.length ? rows.length + '×' : '';
-    el.nightSummary.textContent = rows.length ? (nightPartial(id) ? 'Staršie zobudenia z tejto noci sa neuložili.' : '')
-      : id === cur ? 'Zatiaľ žiadne zobudenie.'
-        : nightValue({}, id) === 0 ? 'Žiadne zobudenie.' : 'Bez záznamu.';
+    var gaps = rows.map(function (x, i) { return i ? x[0] - rows[i - 1][1] : 0; }); // ako dlho bol predtým pokoj
+    el.nightSummary.textContent = !rows.length ? (id === cur ? 'Zatiaľ žiadne zobudenie.'
+      : nightValue({}, id) === 0 ? 'Žiadne zobudenie.' : 'Bez záznamu.')
+      : nightPartial(id) ? 'Staršie zobudenia z tejto noci sa neuložili.'
+        : rows.length > 1 ? 'Najdlhšie medzi zobudeniami ' + fmtSpan(Math.max.apply(null, gaps)).replace(/ /g, '\u00a0') : '';
+    renderNightLine(id, rows);
     el.nightList.textContent = '';
-    rows.forEach(function (x) {
+    rows.forEach(function (x, i) {
       var d = document.createElement('div');
       d.className = 'night';
-      [['b', fmtTime(minutesOfDay(x[0]))], ['span', ''],
-        ['div', x[3] ? 'svieti' : fmtDuration(x[1] - x[0])]].forEach(function (c) {
+      [['b', fmtTime(minutesOfDay(x[0]))], ['span', i ? 'po ' + fmtSpan(gaps[i]) : ''],
+        ['div', x[3] ? 'svieti' : 'svetlo ' + fmtDuration(x[1] - x[0])]].forEach(function (c) {
         var n = document.createElement(c[0]);
         n.textContent = c[1];
         d.appendChild(n);
@@ -1664,6 +1787,32 @@
       el.nightList.appendChild(d);
     });
     if (panel.page === 'pgNight') renderHistory(cur, id);
+  }
+
+  /** Čiara od 19:00 do 7:00; zobudenie mimo týchto hodín ju predĺži. */
+  function renderNightLine(id, rows) {
+    el.nightLine.hidden = !rows.length;
+    if (!rows.length) return;
+    var d = new Date(id * DAY_MS), from = 19, to = 31, t = now(); // hodiny od polnoci, ktorou sa začal ten deň
+    var at = function (h) { return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), h).getTime(); };
+    var ends = rows.map(function (x) { return x[3] ? t : x[1]; });
+    while (at(from) > rows[0][0]) from--;
+    while (at(to) < ends[ends.length - 1]) to++;
+    var start = at(from), len = at(to) - start;
+    var put = function (box, tag, cls, ts) {
+      var n = document.createElement(tag);
+      n.className = cls;
+      n.style.left = (ts - start) / len * 100 + '%';
+      box.appendChild(n);
+      return n;
+    };
+    el.nightMarks.textContent = el.nightHours.textContent = '';
+    rows.forEach(function (x, i) { put(el.nightMarks, 'i', '', x[0]).style.width = (ends[i] - x[0]) / len * 100 + '%'; });
+    if (t > start && t < start + len) put(el.nightMarks, 'i', 'now', t);
+    for (var h = from; h <= to; h += to - from > 16 ? 6 : 4) {
+      put(el.nightHours, 'span', h === to ? 'end' : '', at(h)).textContent = fmtTime(h % 24 * 60);
+    }
+    el.nightLine.setAttribute('aria-label', nightName(id) + ': ' + rows.map(function (x) { return fmtTime(minutesOfDay(x[0])); }).join(', '));
   }
 
   function renderHistory(cur, id) {
@@ -1818,7 +1967,7 @@
     scheduleOff();
     if (!test) {
       if (!wasOn) nightStart(source);
-      else if (source !== 'manual' && nights.open && nights.list[nights.list.length - 1][2] === 'manual') { // plač pri svetle zapnutom ťuknutím
+      else if (source === 'sound' && nights.open && nights.list[nights.list.length - 1][2] === 'manual') { // plač pri svetle zapnutom ťuknutím alebo na diaľku
         nightEnd();
         nightStart(source);
       }
@@ -1848,13 +1997,14 @@
     var m = Math.floor(left / 60), sec = left % 60;
     var txt = m + ':' + (sec < 10 ? '0' : '') + sec;
     if (c.textContent !== txt) c.textContent = txt;
-    // Na tlmenom svetle je čierny text nečitateľný → tlmená oranžová.
-    c.className = 'show' + (lowLight() ? ' dim' : '');
+    c.className = 'show' + (m > 9 ? ' long' : '');
   }
 
-  function lowLight() { return settings.intensity < 40; }
-
-  function renderTone() { document.body.classList.toggle('dim-light', lowLight()); }
+  /** Pod 60 % je na svetle čitateľnejší oranžový text ako čierny, od 40 % jasnejší. */
+  function renderTone() {
+    document.body.classList.toggle('dim-light', settings.intensity < 60);
+    document.body.classList.toggle('mid-light', settings.intensity >= 40);
+  }
 
   var clockTimer = null;
 
@@ -1867,7 +2017,6 @@
     if (el.clock.textContent !== txt) el.clock.textContent = txt;
     if (el.bigClock.textContent !== txt) el.bigClock.textContent = txt;
     renderLastLight();
-    el.clock.className = light.on ? 'lit' + (lowLight() ? ' dim' : '') : '';
     clockTimer = setTimeout(renderClock, 60000 - (t % 60000) + 20);
   }
 
@@ -1881,7 +2030,7 @@
     setLayer(0, FADE_OUT_MS);
     renderCountdown();
     renderClock();
-    if (hood.playing) hoodStop(HOOD_FADE_LIGHT_S, 'zhaslo svetlo'); // stíchne spolu so svetlom
+    if (hood.playing && source !== 'remote') hoodStop(HOOD_FADE_LIGHT_S, 'zhaslo svetlo'); // stíchne spolu so svetlom; rodič má na digestor vlastné tlačidlo
     renderHood();
     if (source === 'manual') {
       var wasListening = settings.soundEnabled && snd.state === 'running' && !soundBlockReason(now());
@@ -2065,7 +2214,7 @@
     snd.calib = null;
     if (el.calibrate) {
       el.calibrate.disabled = false;
-      el.calibrate.textContent = 'Nastaviť podľa ticha (5 s)';
+      el.calibrate.textContent = 'Nastaviť limit podľa ticha';
     }
   }
 
@@ -2174,10 +2323,10 @@
       snd.everRunning = true;
       setSndState('running');
       logEvent('Mikrofón beží' + (opts.reason ? ' (' + opts.reason + ')' : ''));
-      if (opts.restoreTap) toast((again ? 'Mikrofón obnovený' : mon.child ? 'Mikrofón beží' : 'Počúvam') + ' · ďalší ťuk = svetlo', 3500);
-      else if (opts.refresh) { /* preventívny štart potichu */ }
-      else if (opts.auto && again) toast('Mikrofón obnovený', 2000);
-      else toast(mon.child ? 'Mikrofón beží' : 'Počúvam', 2500);
+      // preventívny štart je potichu a v nastaveniach stav aj tak vidno, hlásenie by len zakrývalo obsah
+      if (!opts.refresh && !panel.open) {
+        toast((again && (opts.auto || opts.restoreTap) ? 'Mikrofón obnovený' : 'Mikrofón beží') + (opts.restoreTap ? ' · ďalší ťuk = svetlo' : ''), opts.restoreTap ? 3500 : 2500);
+      }
       return true;
     }, function (err) {
       if (gen !== snd.gen) return false;
@@ -2381,7 +2530,7 @@
     if (hood.playing || t < hood.quietUntil) return 'Hrá digestor, zvuk teraz nerozsvieti.';
     if (soundTesting(t)) return '';
     if (!inWindow(minutesOfDay(t), settings.listenFrom, settings.listenTo)) {
-      return 'Teraz zvuk nerozsvieti, počúva od ' + fmtTime(settings.listenFrom) + ' do ' + fmtTime(settings.listenTo) + '. Na skúšku použi „Otestovať zvuk“.';
+      return 'Teraz zvuk nerozsvieti, iba od ' + fmtTime(settings.listenFrom) + ' do ' + fmtTime(settings.listenTo) + '. Na skúšku použi „Otestovať zvuk“.';
     }
     if (t < mutedUntil) return 'Stíšené do ' + fmtTime(minutesOfDay(mutedUntil)) + ' po ručnom zhasnutí.';
     return '';
@@ -2430,7 +2579,7 @@
     var begin = function () {
       snd.calib = { samples: [], endAt: now() + CALIB_MS };
       el.calibrate.disabled = true;
-      el.calibrate.textContent = 'Meriam… buď ticho';
+      el.calibrate.textContent = 'Meriam 5 s, buď ticho…';
     };
     if (snd.state === 'running' && snd.analyser) { ensureCtx(); begin(); return; }
     startMic().then(function (ok) { if (ok) begin(); });
@@ -2445,7 +2594,7 @@
     settings.threshold = calibrationThreshold(samples);
     saveSettings();
     renderPanel();
-    setCalibMsg('Hlasitosť nastavená na ' + fmtDb(settings.threshold) + '.');
+    setCalibMsg('Limit nastavený na ' + fmtDb(settings.threshold) + '.');
     // výsledok priamo na tlačidle (správa hore v sekcii Zvuk je mimo zorného poľa)
     el.calibrate.textContent = 'Hotovo · od ' + fmtDb(settings.threshold);
     clearTimeout(snd.calibBtnTimer);
@@ -2575,20 +2724,21 @@
 
   function micWarnText() {
     if (micPermanentError()) return snd.errKind === 'perm' ? 'Mikrofón zamietnutý' : 'Mikrofón nedostupný';
-    return 'Mikrofón nepočúva – ťukni';
+    return 'Mikrofón nejde – ťukni';
   }
 
   function renderMicWarn() {
     if (!el.micWarn) return;
     var on = micNeedsAttention(now());
     var txt = micWarnText();
-    if (el.micWarn.textContent !== txt) el.micWarn.textContent = txt;
+    setText(el.micWarn, txt);
+    setText(el.countdownCap, on ? txt : 'do zhasnutia');
     if (on !== el.micWarn.classList.contains('show')) {
       document.body.classList.toggle('mic-warn', on);
       el.micWarn.classList.toggle('show', on);
       if (on) el.hint.classList.remove('show');
     }
-    if (el.micAlertText) setText(el.micAlertText, snd.state === 'error' ? snd.error : snd.dead ? micStatusText() : 'Mikrofón nepočúva.');
+    if (el.micAlertText) setText(el.micAlertText, snd.state === 'error' ? snd.error : snd.dead ? micStatusText() : 'Mikrofón nejde.');
     // v paneli plochu ťuknúť nejde → tlačidlo (klik = gesto, iOS mikrofón spustí)
     if (el.micStart) el.micStart.style.display = on && panel.open ? 'block' : 'none';
   }
@@ -2603,7 +2753,7 @@
   });
 
   // ---------- Panel nastavení ----------
-  var PAGES = ['pgSound', 'pgLight', 'pgMon', 'pgHood', 'pgNight', 'pgHelp'];
+  var PAGES = ['pgSound', 'pgLight', 'pgMon', 'pgHood', 'pgNight', 'pgPush', 'pgListen', 'pgHelp'];
   var panel = { open: false, page: '', idleAt: 0, timer: null };
 
   function openPanel() {
@@ -2612,9 +2762,14 @@
     document.body.classList.add('panel-open');
     showPage('');
     touchPanel();
+    checkVersion();
   }
 
+  /** Telefón u rodiča, kým nepočúva, je v nastaveniach doma: nie je pod nimi čo ukázať. */
+  function atHome() { return mon.parent && !par.on && !mon.cfg.listening; }
+
   function closePanel() {
+    if (atHome()) { if (panel.page) showPage(''); return; }
     panel.open = false;
     el.panel.classList.remove('open');
     document.body.classList.remove('panel-open');
@@ -2628,15 +2783,20 @@
     panel.page = id;
     hist.sel = null;
     if (id === 'pgNight' && now() - shared.okAt > 10000) { shared.okAt = 0; sharedCheck(); }
-    el.menu.hidden = !!id;
+    el.home.hidden = !!id;
     el.panelBack.hidden = !id;
+    el.closePanel.hidden = atHome();
+    el.panelRole.hidden = !!id || !atHome();
     PAGES.forEach(function (p) { el[p].hidden = p !== id; });
+    el.panelTitle.textContent = id ? menuTile(id).querySelector('b').textContent : 'Nastavenia';
     renderPanel();
-    el.panelTitle.textContent = id ? el.menu.querySelector('[data-page="' + id + '"] b').textContent : 'Nastavenia';
+    if (atHome()) renderHome();
     el.panel.scrollTop = 0;
     // fokus prevezme samotný dialóg, nie tlačidlo – okolo tlačidla by v tme svietil rámik
     el.panel.focus({ preventScroll: true });
   }
+
+  function menuTile(id) { return el.menu.querySelector('[data-page="' + id + '"]'); }
 
   function setText(node, text) { if (node.textContent !== text) node.textContent = text; }
 
@@ -2647,14 +2807,14 @@
     node.classList.toggle('num', /^\d/.test(value));
   }
 
-  /** Zvuk: čo robí práve teraz, nie iba čo je nastavené. Vráti [hodnota, podrobnosť, naozaj počúva].
-      Pri vysielačke patrí slovo „počúva“ len rodičovi, preto „Rozsvieti“. */
+  /** Zvuk: čo robí práve teraz, nie iba čo je nastavené. Vráti [hodnota, podrobnosť, naozaj rozsvieti].
+      Slovo „počúva“ patrí len telefónu rodiča, preto „Rozsvieti“. */
   function soundTile() {
     var s = settings, t = now(), l = listenLabel();
     var day = s.listenFrom === s.listenTo, span = day ? 'celý deň' : fmtTime(s.listenFrom) + ' – ' + fmtTime(s.listenTo);
     if (!s.soundEnabled) return ['Vypnuté', 'zvuk svetlo nerozsvieti', false];
-    if (l[1] === 'ok') return soundTesting(t) ? ['Skúša sa', 'urob hluk', true] : [mon.child ? 'Rozsvieti' : 'Počúva', span, true];
-    if (l[1] === 'bad') return [mon.child ? 'Nerozsvieti' : 'Nepočúva', 'mikrofón nejde', false];
+    if (l[1] === 'ok') return soundTesting(t) ? ['Skúša sa', 'urob hluk', true] : ['Rozsvieti', span, true];
+    if (l[1] === 'bad') return ['Nerozsvieti', 'mikrofón nejde', false];
     if (snd.state === 'paused') return ['Pauza', 'kým hrá digestor', false];
     if (!micHealthy(t)) return ['Spúšťa sa', span, false];
     if (t < mutedUntil) return ['Stíšené', 'do ' + fmtTime(minutesOfDay(mutedUntil)), false];
@@ -2665,6 +2825,8 @@
   function renderMenu() {
     if (!panel.open || panel.page) return;
     var s = settings, z = soundTile();
+    el.newVersion.hidden = !version.next || par.on; // počas počúvania by obnovenie spustilo alarm
+    if (mon.parent) { renderParentMenu(); return; }
     setTile(el.mSound, z[0], z[1]);
     setTile(el.mLight, s.minutes + ' min', (s.color === 'red' ? 'červené' : 'oranžové') + ' · ' + s.intensity + '\u00a0%');
     if (!monSupported()) setTile(el.mMon, 'Nejde', 'v tomto prehliadači');
@@ -2689,8 +2851,9 @@
 
   function checkPanelIdle() {
     if (!panel.open) return;
-    if (now() >= panel.idleAt) closePanel();
-    else panel.timer = setTimeout(checkPanelIdle, panel.idleAt - now());
+    if (now() < panel.idleAt) { panel.timer = setTimeout(checkPanelIdle, panel.idleAt - now()); return; }
+    closePanel();
+    if (panel.open) touchPanel(); // domov rodiča ostáva otvorený
   }
 
   function renderPanel() {
@@ -2712,7 +2875,7 @@
     el.durVal.textContent = fmtDec(settings.minSoundSec) + ' s';
     el.fromVal.textContent = fmtTime(settings.listenFrom);
     el.toVal.textContent = fmtTime(settings.listenTo);
-    el.winNote.textContent = settings.listenFrom === settings.listenTo ? 'Rovnaký čas od aj do = počúva celý deň.' : '';
+    el.winNote.textContent = settings.listenFrom === settings.listenTo ? 'Rovnaký čas od aj do = zvuk rozsvieti celý deň.' : '';
     renderMeter();
     renderMicStatus();
     renderListenBtn();
@@ -2722,9 +2885,7 @@
     renderMonitor();
   }
 
-  function dbToPct(db) { return Math.round((clamp(db, -80, 0) + 80) / 80 * 1000) / 10; }
-
-  /** Miesto na stupnici zvuku (−80 až −30 dB). Posuvník limitu leží na tej istej stupnici, viď #threshold v CSS. */
+  /** Miesto na stupnici zvuku (−80 až −30 dB). Posuvník limitu leží na tej istej stupnici, viď .limit v CSS. */
   function limitPct(db) { return Math.round(clamp((db + 80) * 2, 0, 100) * 10) / 10; }
 
   function renderMeter() {
@@ -2777,7 +2938,7 @@
         if (snd.dead) return 'Mikrofón nedáva signál – ťukni na obrazovku.' + (ANDROID ? ' Ak to nepomôže, potiahni dvakrát zhora a v rýchlych nastaveniach zapni prístup k mikrofónu.' : '');
         if (snd.ctStalled || snd.frozen) return 'Mikrofón sa zasekol – obnovujem…';
         if (!settings.soundEnabled) return 'Mikrofón ide len pre vysielačku.';
-        return soundTesting(t) ? 'Počúvam – beží test zvuku.' : 'Počúvam.';
+        return soundTesting(t) ? 'Beží test zvuku.' : ''; // že mikrofón ide, vidno na hlasitosti v izbe
       }
     }
     return '';
@@ -2785,9 +2946,7 @@
 
   function renderMicStatus() {
     if (!el.micStatus) return;
-    var s = micStatusText();
-    if (snd.calibMsg) s += ' ' + snd.calibMsg;
-    el.micStatus.textContent = s;
+    el.micStatus.textContent = (micStatusText() + ' ' + snd.calibMsg).trim();
   }
 
   /** Farba svetla je aj farbou celej appky (tokeny pri body.red v CSS). */
@@ -2812,6 +2971,59 @@
   function stepTime(key, delta) {
     settings[key] = ((settings[key] + delta) % 1440 + 1440) % 1440;
     changed();
+  }
+
+  /** Podržané − alebo + kroky opakuje: od 19:00 do 21:30 je inak desať ťuknutí. */
+  function bindRepeat(b) {
+    var wait = null, again = null;
+    var stop = function (e) {
+      if (again && e.cancelable) e.preventDefault(); // prehliadač by po pustení pridal ešte jeden krok
+      clearTimeout(wait); clearInterval(again);
+      wait = again = null;
+    };
+    b.addEventListener('touchstart', function () {
+      clearTimeout(wait); clearInterval(again); again = null;
+      wait = setTimeout(function () { again = setInterval(function () { b.click(); }, REPEAT_MS); }, REPEAT_AFTER_MS);
+    }, { passive: true });
+    b.addEventListener('touchend', stop, { passive: false });
+    b.addEventListener('touchcancel', stop, { passive: false });
+  }
+
+  // ---------- Nová verzia ----------
+  // Appka na ploche ani telefón pri postieľke sa samy neobnovia. Pri otvorení nastavení sa preto pozrie na vlastnú adresu,
+  // či tam nie je novšia, a ponúkne obnovenie. Sama sa nikdy neobnoví, v noci by prerušila mikrofón aj počúvanie.
+  var version = { next: '', checkAt: 0 };
+
+  function checkVersion() {
+    if (typeof window.fetch !== 'function' || now() < version.checkAt) return;
+    version.checkAt = now() + VERSION_EVERY_MS;
+    fetch('./', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (text) {
+      var m = /var APP_VERSION = '([\d.]+)'/.exec(text);
+      if (!m || !newer(m[1], APP_VERSION)) return;
+      version.next = m[1];
+      setText(el.newVersion.querySelector('b'), 'Nová verzia ' + m[1]);
+      renderMenu();
+    }).catch(function () { version.checkAt = now() + VERSION_RETRY_MS; });
+  }
+
+  // ---------- Android: appka na ploche ----------
+  // Manifest dostane len Android: na iPhone rozhodujú značky apple-*, ktoré už fungujú, a manifest by ich mohol zmeniť.
+  function bindInstall() {
+    if (!ANDROID) return;
+    var link = document.createElement('link'), ask = null;
+    link.rel = 'manifest'; link.href = 'manifest.webmanifest';
+    document.head.appendChild(link);
+    var full = window.matchMedia && window.matchMedia('(display-mode: fullscreen)');
+    el.installTip.hidden = !!full && full.matches; // už beží ako appka
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault(); // Chrome by v noci sám ukázal lištu s ponukou
+      ask = e;
+      el.install.hidden = false;
+    });
+    el.install.addEventListener('click', function () {
+      ask.prompt();
+      el.install.hidden = true;
+    });
   }
 
   function bindPanel() {
@@ -2856,10 +3068,13 @@
     bindMonitor();
     bindPair();
     bindHistory();
+    bindInstall();
     el.panelBack.addEventListener('click', function () { showPage(''); });
-    Array.prototype.forEach.call(el.menu.children, function (tile) {
+    Array.prototype.forEach.call(el.menu.querySelectorAll('[data-page]'), function (tile) {
       tile.addEventListener('click', function () { showPage(tile.getAttribute('data-page')); });
     });
+    el.newVersion.addEventListener('click', function () { location.reload(); });
+    Array.prototype.forEach.call(document.querySelectorAll('.stepper button'), bindRepeat);
     el.fromDown.addEventListener('click', function () { stepTime('listenFrom', -15); });
     el.fromUp.addEventListener('click', function () { stepTime('listenFrom', 15); });
     el.toDown.addEventListener('click', function () { stepTime('listenTo', -15); });
@@ -3074,7 +3289,7 @@
   function renderHood() {
     if (!el.hoodBtn) return;
     var b = el.hoodBtn;
-    b.className = (settings.hoodEnabled ? 'enabled' : '') + (lowLight() ? ' dim' : '') + (hood.playing ? ' playing' : '');
+    b.className = (settings.hoodEnabled ? 'enabled' : '') + (hood.playing ? ' playing' : '');
     document.body.classList.toggle('hood-on', settings.hoodEnabled);
     var txt;
     if (hood.playing) {
@@ -3084,6 +3299,7 @@
       txt = settings.hoodMinutes + ' min';
     }
     if (el.hoodSub.textContent !== txt) el.hoodSub.textContent = txt;
+    el.hoodFill.style.width = (hood.playing ? clamp((hood.endsAt - now()) / (settings.hoodMinutes * 600), 0, 100) : 0) + '%';
   }
 
   function onHoodBtn() {
@@ -3103,11 +3319,11 @@
   }
 
   // ---------- Prepínač počúvania na čiernej ploche ----------
-  /** [popisok, trieda]: ● počúva (ok) · ◐ dočasne nie (temp) · ○ vypnuté alebo problém (bad). */
+  /** [popisok, trieda]: ● zvuk rozsvieti (ok) · ◐ dočasne nie (temp) · ○ vypnuté alebo problém (bad). */
   function listenLabel() {
     var t = now();
     // pri vysielačke mikrofón ide, aj keď zvuk nerozsvecuje – jeho výpadok má prednosť
-    if (!settings.soundEnabled && !(mon.child && !micHealthy(t))) return [mon.child ? '○ Zvuk nerozsvieti' : '○ Nepočúvam', 'bad'];
+    if (!settings.soundEnabled && !(mon.child && !micHealthy(t))) return ['○ Zvuk nerozsvieti', 'bad'];
     if (snd.state === 'paused') return ['◐ Pauza – digestor', 'temp'];
     if (snd.state === 'starting') return ['◐ Mikrofón – spúšťam…', 'temp'];
     if (micPermanentError()) return [snd.errKind === 'perm' ? '○ Mikrofón zamietnutý' : '○ Mikrofón nedostupný', 'bad'];
@@ -3115,8 +3331,8 @@
     if (!micHealthy(t)) return ['◐ Mikrofón – obnovujem…', 'temp'];
     if (soundTesting(t)) return ['● Test zvuku', 'ok'];
     if (t < mutedUntil) return ['◐ Stíšené · ' + Math.ceil((mutedUntil - t) / 60000) + ' min', 'temp'];
-    if (!inWindow(minutesOfDay(t), settings.listenFrom, settings.listenTo)) return ['◐ Od ' + fmtTime(settings.listenFrom), 'temp'];
-    return [mon.child ? '● Zvuk rozsvieti' : '● Počúvam', 'ok'];
+    if (!inWindow(minutesOfDay(t), settings.listenFrom, settings.listenTo)) return ['◐ Rozsvieti od ' + fmtTime(settings.listenFrom), 'temp'];
+    return ['● Zvuk rozsvieti', 'ok'];
   }
 
   function renderListenBtn() {
@@ -3145,7 +3361,7 @@
     } else if (!soundTesting(now()) && !inWindow(minutesOfDay(now()), settings.listenFrom, settings.listenTo)) {
       toast('Zvuk rozsvieti od ' + fmtTime(settings.listenFrom) + ' · podrž 1 s = vypnúť', 3000);
     } else {
-      toast((mon.child ? 'Zvuk rozsvieti' : 'Počúvam') + ' · podrž 1 s = vypnúť', 2500);
+      toast('Zvuk rozsvieti · podrž 1 s = vypnúť', 2500);
     }
     renderPanel();
   }
@@ -3155,7 +3371,7 @@
     if (!settings.soundEnabled) return;
     settings.soundEnabled = false;
     changed();
-    toast(mon.child ? 'Zvuk nerozsvieti · vysielačka ide ďalej' : 'Nepočúvam – zvuk nerozsvieti', 4000);
+    toast('Zvuk nerozsvieti' + (mon.child ? ' · vysielačka ide ďalej' : ''), 4000);
     renderPanel();
   }
 
@@ -3288,7 +3504,7 @@
   var MON_RETRY_MS = [6000, 6000, 10000, 15000, 20000, 30000];
   var MON_DECODED_MIN = 1e-8;            // −80 dB; tichá stopa dá po dekódovaní najviac zaokrúhľovací šum okolo −90 dB
   var LINK_DEAD_MS = 25 * 1000;
-  var PARENT_SETTINGS_MS = 2 * 60 * 1000;
+  var REMOTE_WAIT_MS = 5000;             // dokedy čakať, že telefón pri dieťati potvrdí svetlo alebo digestor
   var PAIR_OPEN_MS = 5 * 60 * 1000;      // ako dlho ostane otvorená pozvánka alebo skenovanie
   var SWAP_SURE_MS = 5000;               // druhé ťuknutie na „Vymeniť“
   var SWAP_WAIT_MS = 6000;               // dokedy čakať, že sa druhý telefón ozve
@@ -3303,7 +3519,8 @@
     // kid = ktorý telefón pri dieťati sa naposledy počúval, note = čo povedať po znovunačítaní
     cfg: { k: '', p: '', a: '', id: '', name: '', kid: '', role: '', since: 0, note: '', listening: false, threshold: -50, always: false, boost: 12, relay: 'on', push: false },
     child: false, parent: false,         // čo tento telefón práve robí
-    keys: null, me: '', fresh: ''        // fresh: čo priniesol odkaz ('setup' | 'pair' | 'ask' | 'same')
+    keys: null, me: '', fresh: '',       // fresh: čo priniesol odkaz ('setup' | 'pair' | 'ask' | 'same')
+    offUntil: 0                          // druhé ťuknutie na vypnutie počas počúvania
   };
 
   function micWanted() { return !mon.parent && (settings.soundEnabled || mon.child); }
@@ -3594,7 +3811,7 @@
   // ---------- Vysielačka: vaše telefóny ----------
   // Každý spárovaný telefón ostatným zašifrovane povie svoje meno, úlohu a koho počúva. Je to len na zobrazenie a na výber,
   // zvuk si aj tak telefóny dohadujú medzi sebou. Kto je práve pripojený, hovorí server.
-  var phones = { list: {}, here: [], said: '', auto: '', ticks: 0 }; // list[id] = { tel, name, at, role, since, run, hears, live }
+  var phones = { list: {}, here: [], said: '', auto: '', ticks: 0 }; // list[id] = { tel, name, at, role, since, run, hears, live, old }
 
   /** Meno podľa typu. iPhone model neprezradí, SE sa však dá spoznať podľa veľkosti displeja. */
   function phoneAuto() {
@@ -3657,7 +3874,7 @@
     var p = phones.list[o.tel] || {};
     phones.list[o.tel] = {
       tel: o.tel, name: cleanName(o.meno) || p.name || cleanName(o.typ) || 'Telefón', at: now(), role: role, since: num(o.od, 0, 0, 1e14, 1), run: o.beh,
-      hears: PHONE_ID.test(o.koho) ? o.koho : '', live: o.zivy === true
+      hears: PHONE_ID.test(o.koho) ? o.koho : '', live: o.zivy === true, old: newer(APP_VERSION, o.ver || 0) // do 4.2 verziu nehovorili
     };
     phonesSave();
   }
@@ -3676,7 +3893,7 @@
   function phonesTick() {
     if (!link.up || !mon.keys) return;
     var me = { tel: mon.cfg.id, beh: mon.me, meno: myName(), rola: mon.cfg.role, od: mon.cfg.since,
-      koho: par.on && !par.replaced ? par.kid : '', zivy: par.on && par.liveSince > 0 };
+      koho: par.on && !par.replaced ? par.kid : '', zivy: par.on && par.liveSince > 0, ver: APP_VERSION };
     var text = JSON.stringify(me), on = phonesAll().filter(phoneOn);
     if (text !== phones.said) {
       phones.said = text;
@@ -3688,9 +3905,10 @@
   function phoneState(p) {
     if (!link.up) return '';
     if (!phoneOn(p)) return 'Teraz nepripojený · naposledy pred ' + (now() - p.at < 60000 ? 'chvíľou' : fmtAgo(now() - p.at));
-    if (p.role === 'child') return 'Pri dieťati';
+    var old = p.old ? ' · stará verzia appky' : '';
+    if (p.role === 'child') return 'Pri dieťati' + old;
     var x = p.hears === mon.cfg.id ? 'tento telefón' : (phones.list[p.hears] || { name: 'iný telefón' }).name;
-    return 'U rodiča · ' + (!p.hears ? 'zatiaľ nepočúva' : (p.live ? 'počúva ' : 'spája sa na ') + x);
+    return 'U rodiča · ' + (!p.hears ? 'zatiaľ nepočúva' : (p.live ? 'počúva ' : 'spája sa na ') + x) + old;
   }
 
   function renderPhones() {
@@ -3785,7 +4003,10 @@
     var t = now();
     if (kid.n) kid.db = powToDb(kid.sum / kid.n);
     kid.ok = micHealthy(t) && kid.n > 0 && kid.signal;
-    chSend(kid.ch, { t: 'stav', ok: kid.ok, gen: kid.gen, db: kid.db });
+    // sv, dg = koľko sekúnd ešte svieti svetlo a hrá digestor; −1 = digestor je vypnutý v nastaveniach
+    chSend(kid.ch, { t: 'stav', ok: kid.ok, gen: kid.gen, db: kid.db,
+      sv: light.on ? Math.max(1, Math.ceil((light.offAt - t) / 1000)) : 0,
+      dg: !settings.hoodEnabled ? -1 : hoodAudible() ? Math.max(1, Math.ceil((hood.endsAt - t) / 1000)) : 0 });
     kid.sum = 0; kid.n = 0;
     if (++kid.ticks % 20 === 0) { linkSend('zije'); linkCheck(); }
     if (kid.ticks % 4 === 0) {
@@ -3801,7 +4022,7 @@
   /** Výzva platí na jedno spojenie: zachytenú starú ponuku nejde použiť znova. Nepoužitú pošle aj opakovane. */
   function childOffer() {
     if (!kid.challenge) kid.challenge = hex(randomBytes(8));
-    return linkSeal({ t: 'tu', beh: mon.me, vyzva: kid.challenge, tel: mon.cfg.id, od: mon.cfg.since, typ: PHONE, meno: myName() });
+    return linkSeal({ t: 'tu', beh: mon.me, vyzva: kid.challenge, tel: mon.cfg.id, od: mon.cfg.since, typ: PHONE, meno: myName(), ver: APP_VERSION });
   }
 
   /** Meno telefónu, ktorý tento práve počúva. */
@@ -3865,13 +4086,44 @@
       kid.repairAt = t;
       logEvent('Rodičovi ide ticho – obnovujem mikrofón');
       startMic({ auto: true, reason: 'tichý prenos' });
-    }
+    } else if (m.t === 'svetlo') childLight(m.on === true);
+    else if (m.t === 'digestor') childHood(m.on === true);
   }
 
-  /** Výber úlohy v nastaveniach. Rodič má vlastnú obrazovku, preto tu môže byť telefón len pri dieťati alebo vypnutý. */
+  /** Rodič rozsvietil alebo zhasol na diaľku. Nie je to zobudenie a zhasnutie zvuk nestíši, nikto pri telefóne nestojí. */
+  function childLight(on) {
+    if (on === light.on) return;
+    logEvent('Svetlo ' + (on ? 'zapol' : 'vypol') + ' rodič');
+    if (!on) { lightOff('remote'); return; }
+    requestLight('remote', { force: true });
+    toast('Rozsvietené z telefónu rodiča', 3000);
+  }
+
+  function childHood(on) {
+    if (on === hoodAudible()) return;
+    hoodStop(HOOD_FADE_END_S, 'rodič'); // aj ten, ktorý systém stlmil a len naprázdno odpočítava
+    if (!on || !settings.hoodEnabled) return;
+    hoodStart();
+    // Kým digestor „hrá“, zvuk nerozsvieti. Ten, ktorý prehliadač nepustil, by svetlo zablokoval celkom zbytočne.
+    setTimeout(function () { if (!hoodAudible()) hoodStop(0, 'prehliadač zvuk nepustil'); }, REMOTE_WAIT_MS - 1000);
+  }
+
+  /** Bez ťuku na telefóne prehliadač zvuk nemusí pustiť. */
+  function hoodAudible() { return hood.playing && !!hood.ctx && hood.ctx.state === 'running'; }
+
+  /** Výber úlohy vo Vysielačke. K rodičovi a od rodiča sa prechádza čistým štartom stránky (switchRole). */
   function pickRole(role) {
     if (role === mon.cfg.role) return;
     if (role === 'parent') { if (mon.cfg.k) swapTap(); else pairOpen('scan'); return; }
+    if (mon.parent) {
+      if (role) swapTap();
+      else if (par.on && now() >= mon.offUntil) { // omyl by v noci ukončil počúvanie
+        mon.offUntil = now() + SWAP_SURE_MS;
+        setTimeout(renderMonitor, SWAP_SURE_MS + 50);
+        renderMonitor();
+      } else switchRole('');
+      return;
+    }
     if (!role) {
       mon.cfg.role = '';
       childStop();
@@ -4061,21 +4313,25 @@
     if (!panel.open) return;
     renderMenu();
     var ready = monReady() && monSupported(), paired = ready && !!mon.cfg.k;
+    var swapping = swapSure() ? swapLabel() : '';
     el.roleChild.setAttribute('aria-pressed', String(mon.child));
-    el.roleOff.setAttribute('aria-pressed', String(!mon.child));
+    el.roleParent.setAttribute('aria-pressed', String(mon.parent));
+    el.roleOff.setAttribute('aria-pressed', String(!mon.child && !mon.parent));
     el.monSteps.style.display = monSupported() && !monReady() ? '' : 'none';
     el.monRoles.style.display = ready ? '' : 'none';
-    setText(el.roleParentVal, !paired ? 'Najprv naskenuj pozvánku z druhého telefónu'
-      : swapSure() ? swapLabel() : 'Počúva izbu, pri výpadku spustí alarm');
-    el.monSwap.style.display = mon.child && (swapOther() || swap.x || swapOnly()) ? '' : 'none';
+    setText(el.roleChildVal, mon.parent && swapping || 'Posiela zvuk z izby');
+    setText(el.roleParentVal, !paired ? 'Najprv naskenuj pozvánku z druhého telefónu' : !mon.parent && swapping || 'Počúva izbu, pri výpadku spustí alarm');
+    setText(el.roleOffVal, now() < mon.offUntil ? 'Počúvanie sa skončí. Ťukni ešte raz' : 'Iba nočné svetlo');
+    el.monSwap.style.display = (mon.child || mon.parent) && !par.replaced && (swapOther() || swap.x || swapOnly()) ? '' : 'none';
     setText(el.monSwap, swapLabel());
     el.monPair.style.display = paired ? '' : 'none';
-    el.monScan.style.display = monSupported() && !mon.child ? '' : 'none';
+    // keď sa rodičovi telefón pri dieťati ozýva, spárovaný je správne
+    el.monScan.style.display = monSupported() && !mon.child && !par.on && !(mon.parent && phonesAt('child').length) ? '' : 'none';
     el.monScan.classList.toggle('main', !paired);
     el.monPaste.style.display = el.monFirstNote.style.display = monReady() || !monSupported() ? 'none' : '';
     el.monHomeNote.style.display = HOME_APP && monSupported() && !monReady() ? '' : 'none';
     el.monNote.textContent = !monSupported() ? 'Tento prehliadač vysielačku nepodporuje.'
-      : !monReady() ? ''
+      : !monReady() || mon.parent ? ''
         : !mon.child ? (paired ? 'Výberom sa vysielačka zapne.'
           : 'Prvý telefón nastav ako Pri dieťati. Ak už nejaký spárovaný máš, naskenuj radšej jeho pozvánku.')
           : link.up || !link.tries ? childNote(heard) // nie pri prvom spájaní, tlačidlá by poskočili pod prstom
@@ -4157,15 +4413,13 @@
             : mon.parent ? 'Tento telefón dám k dieťaťu' : 'Tento telefón dám k rodičovi';
   }
 
-  function swapRender() { if (mon.parent) renderSwap(); else renderMonitor(); }
-
   function swapTap() {
     if (swap.x || swap.going) return;
     if (swapOnly() || !swapOther()) { switchRole(mon.parent ? 'child' : 'parent'); return; }
     if (!swapSure()) {
       swap.sureUntil = now() + SWAP_SURE_MS;
-      setTimeout(swapRender, SWAP_SURE_MS + 50);
-      swapRender();
+      setTimeout(renderMonitor, SWAP_SURE_MS + 50);
+      renderMonitor();
       return;
     }
     swap.sureUntil = 0;
@@ -4173,13 +4427,13 @@
     swap.timer = setTimeout(function () {
       swap.x = '';
       swap.onlyUntil = now() + 30000;
-      setTimeout(swapRender, 30050);
+      setTimeout(renderMonitor, 30050);
       logEvent('Výmena: druhý telefón neodpovedal');
       toast('Druhý telefón neodpovedal. Otvor na ňom appku a skús to znova.', 6000);
-      swapRender();
+      renderMonitor();
     }, SWAP_WAIT_MS);
     linkSeal({ t: 'vymena', x: swap.x, komu: (swapWho() || { run: '' }).run }).catch(noop);
-    swapRender();
+    renderMonitor();
   }
 
   function swapMessage(m) {
@@ -4212,9 +4466,9 @@
   var par = {
     on: false, ctx: null, siren: null, gate: null, boost: null, src: null, an: null, buf: null, direct: false,
     pc: null, ch: null, sid: '', childRun: '', childOnline: false, replaced: false, watching: false,
-    kid: '', fixed: false, sure: '', sureUntil: 0, note: '', beat: 0, late: [], kinds: '', report: null, reportAt: 0, reports: [], heard: [], stats: [], power: 0, gen: 0, zeroAt: 0, mismatchAt: 0, repairAt: 0, path: '',
+    kid: '', fixed: false, sure: '', sureUntil: 0, stopUntil: 0, wish: '', wishUntil: 0, asked: null, askTimer: null, note: '', beat: 0, late: [], kinds: '', report: null, reportAt: 0, reports: [], heard: [], stats: [], power: 0, gen: 0, zeroAt: 0, mismatchAt: 0, repairAt: 0, path: '',
     ct: 0, ctAt: 0, tickAt: 0, liveAt: 0, liveSince: 0, alarm: false, alarmAt: 0, mutedUntil: 0, testUntil: 0,
-    wantOffer: false, tries: 0, nextTryAt: 0, tryAt: 0, openUntil: 0, open: false, checks: [], timers: [], idleTimer: null, url: ''
+    wantOffer: false, tries: 0, nextTryAt: 0, tryAt: 0, openUntil: 0, open: false, checks: [], timers: [], url: ''
   };
 
   /** Siréna: tri pípnutia za sekundu, striedavo 880 a 1320 Hz. */
@@ -4306,10 +4560,11 @@
     par.kid = mon.cfg.kid = tel; par.fixed = !!tel; par.childRun = ''; par.sure = '';
     par.on = true; par.replaced = false; par.watching = false; par.direct = false;
     par.alarm = false; par.mutedUntil = 0; par.tries = 0; par.tickAt = 0;
-    par.liveSince = 0; par.nextTryAt = 0; par.wantOffer = false; par.childOnline = false; par.note = '';
+    par.liveSince = 0; par.nextTryAt = 0; par.wantOffer = false; par.childOnline = false; par.note = ''; par.stopUntil = 0;
     par.liveAt = now();                  // od tejto chvíle beží 15 s do alarmu
     mon.cfg.listening = true;
     monSave();
+    closePanel();
     requestWakeLock();
     parentAudio().catch(function (e) {
       logEvent('Zvuk sa nespustil: ' + errText(e));
@@ -4320,9 +4575,8 @@
     mon.me = hex(randomBytes(8));
     logEvent('Počúvanie spustené');
     par.timers = [setInterval(parentTick, MON_TICK_MS), setInterval(parentHear, TICK_MS), setInterval(parentBeat, 5000)];
-    monKeys().then(function (k) {
+    monKeys().then(function () {
       if (!par.on) return;
-      el.pTopic.textContent = k.topic;
       linkStop(); // otvorená z čakania, počúvanie má vlastné číslo spojenia
       linkStart();
     }).catch(function (e) { logEvent('Vysielačka: ' + errText(e)); });
@@ -4345,7 +4599,7 @@
     el.alarmAudio.pause();
     el.roomAudio.srcObject = null;
     par.ctx.close().then(noop, noop);
-    showParentSettings(false);
+    if (atHome() && !swap.going) openPanel();
     renderParent(false);
     parentIdle();
   }
@@ -4362,6 +4616,7 @@
     if (par.on) return;
     if (++par.beat % 10 === 0) { linkSend({ t: 'ping' }); linkCheck(); } // nie „zije“ – to potvrdzuje živý zvuk
     renderParent(false);
+    checkVersion();
   }
 
   /** Prostredník pošle upozornenie, keď tento telefón prestane potvrdzovať živý zvuk. */
@@ -4505,6 +4760,7 @@
       logEvent('Počúva iný telefón');
     } else if (m.t === 'stav') {
       if (m.gen !== par.gen) { par.gen = m.gen; par.stats = []; parentFreshAudio(); }
+      if (par.report && (m.sv > 0) !== (par.report.sv > 0)) shared.pullAt = now() + SHARED_AFTER_MS;
       par.report = m; par.reportAt = now();
       par.reports.push([now(), Math.pow(10, m.db / 10)]);
       parentGate();
@@ -4630,7 +4886,12 @@
       var gone = t - par.liveAt;
       if (par.liveSince && gone > 2000) { par.liveSince = 0; logEvent('Živý zvuk chýba: ' + parentProblem()); }
       if (gone > MON_LIMIT_MS) {
-        if (!par.alarm) { par.alarm = true; par.alarmAt = t; logEvent('ALARM: ' + Math.round(gone / 1000) + ' s bez živého zvuku'); }
+        if (!par.alarm) {
+          par.alarm = true; par.alarmAt = t;
+          logEvent('ALARM: ' + Math.round(gone / 1000) + ' s bez živého zvuku');
+          if (panel.open) closePanel(); // nastavenia ani pozvánka nesmú alarm zakryť
+          if (!el.pair.hidden) pairClose();
+        }
         if (t < par.mutedUntil) postponeAlarm(par.mutedUntil - t);
         else soundAlarm();
       }
@@ -4653,64 +4914,153 @@
     if (par.replaced) parentSwitch(par.kid, 'Preberám počúvanie');
   }
 
+  /** Server už odpovedal a pri dieťati naozaj nikto nie je. */
+  function nobodyThere() { return phones.here.length > 0 && !par.childOnline; }
+
+  /** Kým sa nepočúva, je telefón v nastaveniach (domov); obrazovka #parent patrí počúvaniu, alarmu a prerušenému počúvaniu. */
   function renderParent(live) {
     if (!mon.parent) return;
-    var t = now(), c = mon.cfg, head, sub, kids = phonesAt('child'), k = phones.list[par.on ? par.kid : c.kid], name = k ? k.name : 'Telefón pri dieťati';
-    var none = phones.here.length > 0 && !par.childOnline; // server už odpovedal a pri dieťati naozaj nikto nie je
-    setText(el.pKid, par.on ? (par.replaced ? 'Tento telefón teraz nepočúva' : live ? 'Počúvaš: ' + name : name + ' neposiela zvuk')
-      : kids.length ? 'Pri dieťati: ' + names(kids) : none ? 'Pri dieťati nie je žiadny telefón' : 'Zisťujem, kto je pri dieťati…');
-    el.pKid.className = (par.on ? live : kids.length) ? 'up' : '';
-    renderSwap();
-    el.pIdle.hidden = par.on;
-    el.pRun.hidden = !par.on;
-    el.pRole.className = par.on ? '' : 'idle';
-    var broken = !par.on && c.listening;
-    el.parent.className = (par.alarm && par.on) || broken ? 'alarm' : par.on ? 'calm' : ''; // calm = tlmené farby na noc
-    if (!par.on) {
-      var by = kids.length === 1 ? listenerOf(kids[0].tel) : null;
-      setText(el.pIdleTitle, broken ? 'NEPOČÚVAŠ' : par.note === 'swap' ? 'Telefóny sú vymenené' : kids.length > 1 ? 'Ktorý telefón chceš počúvať?' : 'Zatiaľ nepočúvaš');
-      setText(el.pIdleNote, broken ? 'Stránka sa znova načítala. Ťukni a pokračuj v počúvaní.'
-        : none ? 'Otvor appku na telefóne pri dieťati a vyber na ňom Pri dieťati. Ak to tam už svieti, telefóny nie sú spárované spolu. Vtedy tu naskenuj jeho pozvánku.'
-          : by ? 'Teraz počúva ' + by.name + '. Keď začneš ty, jeho počúvanie sa skončí.'
-            : 'Na začiatku zaznie krátky skúšobný alarm. Ak ho nepočuješ, zvýš hlasitosť.');
-      setText(el.pStart, kids.length ? 'Počúvať ' + kids[0].name : 'Začať počúvať');
-      el.pStart.setAttribute('data-tel', kids.length ? kids[0].tel : broken ? c.kid : '');
-      renderKids(el.pKids, kids.slice(1), 'wide big');
-      el.pScan.style.display = kids.length ? 'none' : ''; // keď sa telefón pri dieťati ozýva, spárovaný je správne
-      renderPhones();
-      return;
-    }
-    el.pClock.textContent = fmtTime(minutesOfDay(t));
-    var gone = Math.round((t - par.liveAt) / 1000);
-    var by2 = par.replaced ? listenerOf(par.kid) : null, others = kids.filter(function (p) { return p.tel !== par.kid; });
-    var known = !!k && !!k.run;          // telefón pri dieťati sa tu od otvorenia appky už ozval, takže spárovaný je
-    if (par.replaced) { head = 'Teraz počúva ' + (by2 ? by2.name : 'iný telefón'); sub = 'Ťukni sem a počúvanie sa vráti na tento telefón.'; }
+    el.parent.hidden = atHome();
+    el.pTest.hidden = atHome(); // alarm beží až s počúvaním, na jeho začiatku zaznie skúška sama
+    if (atHome()) renderHome(); else renderListening(live);
+    if (panel.open) renderMonitor();
+  }
+
+  /** Domov: koho počúvať, a čo tomu bráni. */
+  function renderHome() {
+    var kids = phonesAt('child'), none = nobodyThere(), by = kids.length === 1 ? listenerOf(kids[0].tel) : null;
+    el.pHome.hidden = false;
+    if (panel.page) return;
+    setText(el.panelTitle, par.note === 'swap' ? 'Telefóny sú vymenené' : 'Zatiaľ nepočúvaš');
+    setText(el.pStartName, kids.length ? kids[0].name : none ? 'Pri dieťati nie je žiadny telefón' : 'Hľadám telefón pri dieťati…');
+    el.pStart.setAttribute('data-tel', kids.length ? kids[0].tel : '');
+    el.pStart.classList.toggle('on', kids.length > 0);
+    renderKids(el.pKids, kids.slice(1), 'wide');
+    setText(el.pIdleNote, !link.up && link.tries ? 'Chýba spojenie so serverom. Skontroluj internet.'
+      : none ? 'Otvor appku na telefóne pri dieťati a vo Vysielačke vyber Pri dieťati. Ak to tam už svieti, telefóny nie sú spárované spolu. Vtedy tu naskenuj jeho pozvánku.'
+        : by ? 'Teraz počúva ' + by.name + '. Keď začneš ty, jeho počúvanie sa skončí.'
+          : 'Na začiatku zaznie skúšobný alarm. Telefón nechaj na nabíjačke' + ('wakeLock' in navigator ? '.' : ' a vypni Automatické zamknutie.'));
+    el.pScan.hidden = !none;
+  }
+
+  /** Dlaždice rodiča. */
+  function renderParentMenu() {
+    var c = mon.cfg, others = phonesAll().length;
+    setTile(el.mPush, c.push ? 'Zapnuté' : 'Vypnuté', pushSupported() ? 'pri výpadku' : 'tu nejde');
+    setTile(el.mListen, c.always ? 'Všetko' : fmtDb(c.threshold), c.always ? 'bez limitu' : 'limit hlasitosti');
+    setTile(el.mMon, 'U rodiča', others ? 'a ' + fmtCount(others, 'ďalší telefón', 'ďalšie telefóny', 'ďalších telefónov') : 'nikto ďalší');
+    setText(el.mLight, settings.color === 'red' ? 'Červená' : 'Oranžová');
+  }
+
+  function renderListening(live) {
+    var t = now(), c = mon.cfg, broken = !par.on, k = phones.list[broken ? c.kid : par.kid], name = k ? k.name : 'Telefón pri dieťati', head, sub;
+    var others = phonesAt('child').filter(function (p) { return p.tel !== par.kid; }), by = par.replaced ? listenerOf(par.kid) : null;
+    var none = nobodyThere(), known = !!k && !!k.run; // telefón pri dieťati sa tu od otvorenia appky už ozval, takže spárovaný je
+    var gone = Math.round((t - par.liveAt) / 1000), fresh = par.report && t - par.reportAt < MON_REPORT_STALE_MS;
+    el.parent.className = broken || par.alarm ? 'alarm' : 'calm'; // calm = tlmené farby na noc
+    el.pHome.hidden = true;
+    setText(el.pRole, 'U rodiča · ' + (broken || par.replaced ? 'nepočúvaš' : live ? 'počúvaš' : par.alarm ? 'zvuk nejde' : 'spájam'));
+    setText(el.pKid, name);
+    el.pKid.className = live ? 'up' : '';
+    setText(el.pClock, fmtTime(minutesOfDay(t)));
+    if (broken) { head = 'Nepočúvaš dieťa'; sub = 'Stránka sa znova načítala. Ťukni a pokračuj v počúvaní.'; }
+    else if (par.replaced) { head = 'Počúva ' + (by ? by.name : 'iný telefón'); sub = 'Naraz môže počúvať iba jeden telefón, preto tu zvuk skončil.'; }
     else if (par.alarm) {
-      head = 'NEPOČUJEM DIEŤA';
+      head = 'Nepočujem dieťa';
       sub = 'Už ' + (gone < 60 ? gone + ' s' : Math.floor(gone / 60) + ' min') + '. ' + (!link.up ? 'Tento telefón nemá internet.'
-        : par.report && t - par.reportAt < MON_REPORT_STALE_MS ? 'Problém: ' + parentProblem() + '.'
+        : fresh ? 'Problém: ' + parentProblem() + '.'
         : none && !known ? 'Nevidím žiadny telefón pri dieťati. Ak na ňom appka beží, telefóny nie sú spárované spolu.'
           : !phoneOn(k) ? name + ' sa neozýva. ' + (others.length ? 'Pri dieťati je ' + names(others) + '.' : 'Pozri, či má otvorenú appku, internet a nie je vybitý.')
           : !parRelay() ? 'Telefóny sa nevedia spojiť. Pripoj ich na rovnakú Wi-Fi alebo v nastaveniach zapni „Aj mimo domácej Wi-Fi“.'
             : 'Spájam znova. Ak to trvá, pripoj oba telefóny na rovnakú Wi-Fi.');
     } else if (live) {
-      head = par.open ? 'Počúvaš izbu' : 'V izbe je ticho';
+      head = par.open ? 'Počuješ izbu' : 'V izbe je ticho';
       sub = par.direct ? 'Limit teraz neplatí, počuješ všetko.'
-        : par.open && !c.always && par.report && par.report.db < c.threshold ? 'Limit bol prekročený, zvuk ešte dobieha.'
+        : par.open && !c.always && par.report && par.report.db < c.threshold ? 'Po hluku zvuk ešte chvíľu dobieha.'
           : par.path === 'cez Cloudflare' ? 'Zvuk ide cez internet, zašifrovaný.' : '';
+    } else {
+      head = t < par.testUntil ? 'Skúšobný alarm' : 'Spájam…';
+      sub = (none ? 'Nevidím žiadny telefón pri dieťati. ' : '') + 'Ak sa nespojím, o ' + Math.max(0, Math.round(MON_LIMIT_MS / 1000) - gone) + ' s zaznie alarm.';
     }
-    else { head = 'Spájam…'; sub = (none ? 'Nevidím žiadny telefón pri dieťati. ' : '') + 'Ak sa to nepodarí, o ' + Math.max(0, Math.round(MON_LIMIT_MS / 1000) - gone) + ' s zaznie alarm.'; }
-    if (el.pState.textContent !== head) el.pState.textContent = head;
-    if (el.pWhy.textContent !== sub) el.pWhy.textContent = sub;
-    var heard = par.report && par.report.ok && t - par.reportAt < MON_REPORT_STALE_MS, db = heard ? par.report.db : -100;
-    el.pFill.style.width = (heard ? Math.max(1, dbToPct(db)) : 0) + '%';
-    el.pFill.className = db >= c.threshold ? 'over' : '';
-    el.pMark.style.left = dbToPct(c.threshold) + '%';
-    el.pMute.hidden = !par.alarm || t < par.mutedUntil;
-    renderKids(el.pOthers, others, 'wide');
-    el.pRunScan.hidden = live || !none || known;
-    el.pWarn.textContent = [link.up || par.alarm ? '' : 'Chýba internet, upozornenia teraz neprídu.',
-      'wakeLock' in navigator && !wakeLock ? 'Displej môže zhasnúť. Vypni režim nízkej spotreby.' : ''].join(' ').trim();
+    setText(el.pState, head);
+    setText(el.pWhy, sub);
+    var heard = fresh && par.report.ok, db = heard ? par.report.db : -100;
+    el.pFill.style.width = el.pLimitFill.style.width = (heard ? Math.max(1, roomPct(db)) : 0) + '%';
+    el.pFill.className = el.pLimitFill.className = db >= c.threshold ? 'over' : '';
+    el.pMark.style.left = roomPct(c.threshold) + '%';
+    el.pMark.hidden = c.always;
+    setText(el.pWarn, broken ? '' : [par.alarm && t < par.mutedUntil ? 'Alarm je stíšený ' + fmtLeft(Math.ceil((par.mutedUntil - t) / 1000)) + '.' : '',
+      link.up || par.alarm ? '' : 'Chýba internet, upozornenia teraz neprídu.',
+      'wakeLock' in navigator && !wakeLock ? 'Displej môže zhasnúť. Vypni režim nízkej spotreby.' : ''].join(' ').trim());
+
+    el.pMore.hidden = broken;
+    el.pGo.hidden = !(broken || par.replaced);
+    setText(el.pGo, !broken ? 'Počúvať na tomto telefóne' : k ? 'Počúvať ' + name : 'Pokračovať v počúvaní');
+    el.pMute.hidden = !par.alarm || broken || par.replaced || t < par.mutedUntil;
+    renderTonight();
+    renderRemote(live);
+    renderKids(el.pOthers, broken ? [] : others, 'wide');
+    el.pRunScan.hidden = broken || live || !none || known;
+    setText(el.pStop, broken ? 'Nechcem počúvať' : par.replaced ? 'Skončiť na tomto telefóne'
+      : t < par.stopUntil ? 'Naozaj ukončiť? Ťukni ešte raz' : 'Ukončiť počúvanie');
+  }
+
+  /** Miesto na stupnici zvuku u rodiča (−80 až −20 dB); posuvník limitu leží na tej istej, viď .limit v CSS. */
+  function roomPct(db) { return Math.round(clamp((db + 80) / 60 * 100, 0, 100) * 10) / 10; }
+
+  /** „Žiadne zobudenie“ sa smie povedať, až keď história od telefónu pri dieťati naozaj prišla. */
+  function renderTonight() {
+    var rows = nightRows(nightId(now())), last = rows[rows.length - 1];
+    setText(el.pTonightVal, last ? rows.length + '× · naposledy ' + fmtTime(minutesOfDay(last[0]))
+      : shared.fails ? 'čaká na internet' : shared.okAt ? 'žiadne zobudenie' : 'načítavam…');
+  }
+
+  // Svetlo a digestor v izbe na diaľku. Ukazuje sa len to, čo hlási telefón pri dieťati, nie to, o čo sa ho odtiaľto požiadalo.
+  function remoteLeft(what) { return par.report && (what === 'svetlo' ? par.report.sv : par.report.dg); }
+
+  function fmtLeft(sec) { return 'ešte ' + (sec > 60 ? Math.ceil(sec / 60) + ' min' : sec + ' s'); }
+
+  function renderRemote(live) {
+    var ask = par.asked;
+    if (ask && (remoteLeft(ask.what) > 0) === ask.on) par.asked = null;
+    // telefón pri dieťati so staršou verziou to nevie; digestor môže mať vypnutý (−1)
+    if (par.report) {
+      el.pRemote.hidden = typeof par.report.sv !== 'number';
+      el.pHood.hidden = !(par.report.dg >= 0);
+    } else if (!par.pc) el.pRemote.hidden = true;
+    [['svetlo', el.pLight, el.pLightVal, 'Rozsvietiť', 'Zhasnúť', 'Rozsvecujem…', 'Zhasínam…'],
+      ['digestor', el.pHood, el.pHoodVal, 'Pustiť', 'Zastaviť', 'Púšťam…', 'Zastavujem…']].forEach(function (x) {
+      var left = remoteLeft(x[0]), on = left > 0, wait = par.asked && par.asked.what === x[0], sure = !on && remoteSure(x[0]);
+      setText(x[2], wait ? x[par.asked.on ? 5 : 6] : sure ? 'Naozaj?' : x[on ? 4 : 3]);
+      setText(x[2].nextElementSibling, on ? fmtLeft(left) : sure && !wait ? 'ťukni ešte raz' : '');
+      x[1].classList.toggle('on', on);
+      x[1].disabled = !live;
+    });
+  }
+
+  function remoteSure(what) { return par.wish === what && now() < par.wishUntil; }
+
+  /** Zapnutie chce druhé ťuknutie: omylom rozsvietené svetlo by dieťa zobudilo. */
+  function remoteTap(what) {
+    var on = !(remoteLeft(what) > 0), live = par.liveSince > 0;
+    if (par.asked) return;
+    if (on && !remoteSure(what)) {
+      par.wish = what; par.wishUntil = now() + SWAP_SURE_MS;
+      renderRemote(live);
+      return;
+    }
+    par.wish = '';
+    if (!chSend(par.ch, { t: what, on: on })) return;
+    logEvent('Na diaľku: ' + what + (on ? ' zapnúť' : ' vypnúť'));
+    par.asked = { what: what, on: on };
+    clearTimeout(par.askTimer);
+    par.askTimer = setTimeout(function () {
+      if (!par.asked) return;
+      par.asked = null;
+      toast(what === 'digestor' && on ? 'Zvuk sa nespustil. Prvýkrát ho pusti priamo na telefóne pri dieťati.' : 'Telefón pri dieťati neodpovedal', 5000);
+      if (par.on) renderRemote(par.liveSince > 0);
+    }, REMOTE_WAIT_MS);
+    renderRemote(live);
   }
 
   /** Tlačidlo na každý ďalší telefón pri dieťati. Kým zvuk ide, prepnutie chce druhé ťuknutie. */
@@ -4737,26 +5087,13 @@
     renderParent(false);
   }
 
-  function showParentSettings(on) {
-    el.pSettings.hidden = !on;
-    el.pMore.textContent = on ? 'Skryť nastavenia' : 'Nastavenia';
-    clearTimeout(par.idleTimer);
-    if (on) par.idleTimer = setTimeout(function () { showParentSettings(false); }, PARENT_SETTINGS_MS);
-  }
-
-  function renderSwap() {
-    setText(el.pToChild, swapLabel());
-    setText(el.pToChildNote, swapOther() && !swapOnly() ? 'Tento pôjde k dieťaťu a ' + (swapWho() || { name: 'druhý' }).name + ' k rodičovi.' : '');
-    setText(el.pSwap, swapLabel());
-    el.pSwap.style.display = par.replaced || !(swapOther() || swap.x || swapOnly()) ? 'none' : '';
-  }
-
   function renderParentSettings() {
     var c = mon.cfg;
     el.pThr.value = String(c.threshold);
     el.pThrVal.textContent = fmtDb(c.threshold);
     el.pAlways.setAttribute('aria-pressed', String(c.always));
     el.pAlwaysVal.textContent = c.always ? 'zapnuté' : 'vypnuté';
+    el.pThrBox.classList.toggle('off', c.always);
     el.pRelay.setAttribute('aria-pressed', String(parRelay()));
     el.pRelayVal.textContent = parRelay() ? 'zapnuté' : 'vypnuté';
     [0, 12, 24].forEach(function (b) { el['pBoost' + b].setAttribute('aria-pressed', String(c.boost === b)); });
@@ -4813,33 +5150,36 @@
 
   function renderPush() {
     var ok = pushSupported();
-    el.pPushOn.style.display = ok ? '' : 'none';
+    el.pPushOn.hidden = !ok;
+    el.pPush.hidden = !ok;
     el.pPushOn.setAttribute('aria-pressed', String(mon.cfg.push));
     el.pPushVal.textContent = mon.cfg.push ? 'zapnuté' : 'vypnuté';
-    el.pPushNote.textContent = ok ? 'Zapni hlavne na druhom telefóne, vybitý ťa neupozorní.'
+    el.pPushNote.textContent = ok ? 'Zapni ho aj na druhom telefóne, vybitý ťa neupozorní.'
       : ANDROID ? 'Tento prehliadač upozornenia nepodporuje. Otvor appku v Chrome.'
         : 'Na iPhone idú len v appke z plochy: Zdieľať → Pridať na plochu.';
+    renderMenu();
   }
 
   function parentChanged() {
     monSave();
     renderParentSettings();
-    showParentSettings(true);
     if (par.on) parentGate();
   }
 
   function bindParent() {
     var c = mon.cfg, on = function (id, f) { el[id].addEventListener('click', f); };
     on('pStart', function () { parentStart(el.pStart.getAttribute('data-tel') || ''); });
-    on('pState', parentTakeBack);
-    on('pWhy', parentTakeBack);
+    on('pGo', function () { if (par.replaced) parentTakeBack(); else if (!par.on) parentStart(c.kid); });
     on('pMute', function () {
       par.mutedUntil = now() + MON_MUTE_MS;
       postponeAlarm(MON_MUTE_MS);
       el.pMute.hidden = true;
       logEvent('Alarm stíšený na 2 min');
     });
-    on('pMore', function () { showParentSettings(el.pSettings.hidden); });
+    on('pMore', openPanel);
+    on('pTonight', function () { openPanel(); showPage('pgNight'); });
+    on('pLight', function () { remoteTap('svetlo'); });
+    on('pHood', function () { remoteTap('digestor'); });
     el.pThr.addEventListener('input', function () { c.threshold = num(el.pThr.value, -50, -65, -25, 1); parentChanged(); });
     on('pAlways', function () { c.always = !c.always; parentChanged(); });
     [0, 12, 24].forEach(function (b) { on('pBoost' + b, function () { c.boost = b; parentChanged(); }); });
@@ -4849,39 +5189,45 @@
       if (par.on && !par.replaced) { par.tries = 0; parentConnect('Mením cestu zvuku'); }
     });
     on('pTopicCopy', function () { copyText(el.pTopic.textContent, 'Názov skopírovaný'); });
-    on('pPush', function () { if (!linkSend({ t: 'skuska', tema: mon.keys.topic })) toast('Chýba spojenie so serverom', 3000); });
+    on('pPush', function () { if (!linkSend({ t: 'skuska', tema: mon.keys && mon.keys.topic })) toast('Chýba spojenie so serverom', 3000); });
     on('pTest', function () { testAlarm(3000); });
-    on('pLog', copyLog);
     on('pStop', function () {
-      if (el.pStop.getAttribute('data-sure') === '1') { parentStop(false); return; }
-      el.pStop.setAttribute('data-sure', '1');
-      el.pStop.textContent = 'Naozaj ukončiť? Ťukni ešte raz';
-      setTimeout(function () { el.pStop.removeAttribute('data-sure'); el.pStop.textContent = 'Ukončiť počúvanie'; }, 4000);
+      if (!par.on) { // prerušené počúvanie: rodič doň už nechce
+        c.listening = false;
+        monSave();
+        openPanel();
+        renderParent(false);
+      } else if (par.replaced || now() < par.stopUntil) parentStop(false);
+      else {
+        par.stopUntil = now() + 4000;
+        renderParent(par.liveSince > 0);
+      }
     });
     on('pPushOn', togglePush);
-    on('pInvite', function () { pairOpen('invite'); });
     on('pScan', function () { pairOpen('scan'); });
     on('pRunScan', function () { parentStop(false); pairOpen('scan'); }); // telefón je v ruke, siréna by pri skenovaní len prekážala
-    on('pToChild', swapTap);
-    on('pSwap', swapTap);
-    on('pToLight', function () { switchRole(''); });
   }
 
-  /** Rodičovský telefón: nočné svetlo ani mikrofón sa nespustia, appka ukáže len vysielačku. */
+  /** Rodičovský telefón: nočné svetlo ani mikrofón sa nespustia. Domov sú nastavenia, počas počúvania vlastná obrazovka. */
   function initParent() {
-    el.parent.hidden = false;
     document.body.classList.add('parent-on');
-    el.pLock.textContent = 'wakeLock' in navigator ? 'Nechaj telefón na nabíjačke a appku otvorenú.'
-      : 'Aby displej nezhasol: Nastavenia → Displej a jas → Automatické zamknutie → Nikdy. Nechaj telefón na nabíjačke.';
+    ['pgSound', 'pgHood'].forEach(function (id) { menuTile(id).hidden = true; });
+    ['pgNight', 'pgPush', 'pgListen', 'pgMon', 'pgLight', 'pgHelp'].forEach(function (id) {
+      var tile = menuTile(id);
+      tile.hidden = false;
+      el.menu.insertBefore(tile, el.newVersion);
+    });
+    menuTile('pgLight').classList.add('slim'); // zo svetla je tu len farba appky
+    setText(menuTile('pgLight').querySelector('b'), 'Farba');
+    setText(el.mHelp, APP_VERSION);
     bindParent();
-    el.pIdle.insertBefore(el.phones, el.pToChild);
-    el.pNights.addEventListener('click', function () { openPanel(); showPage('pgNight'); });
     renderParentSettings();
     renderPush();
-    renderParent(false);
+    monKeys().then(function (k) { el.pTopic.textContent = k.topic; }, noop);
     setInterval(idleTick, 1000);
-    if (!mon.cfg.listening) parentIdle();
-    else parentStart(mon.cfg.kid); // po znovunačítaní skúsiť pokračovať; ak prehliadač chce ťuk, ostane výzva
+    if (mon.cfg.listening) parentStart(mon.cfg.kid); // po znovunačítaní skúsiť pokračovať; ak prehliadač chce ťuk, ostane výzva
+    else { openPanel(); parentIdle(); }
+    renderParent(false);
   }
 
   // ---------- QR kód (vlastný, bez knižnice): bajtový režim, korekcia M, verzie 1–10 ----------
@@ -5082,15 +5428,17 @@
   function init() {
     ['stage', 'light', 'hint', 'toast', 'panel', 'colOrange', 'colRed', 'intensity', 'intensityVal',
       'minDown', 'minUp', 'minutesVal', 'soundToggle', 'soundToggleVal', 'micStatus', 'levelVal',
-      'meterFill', 'accFill', 'soundHit', 'soundReason', 'unmute', 'diag', 'soundTest', 'countdown', 'clock', 'bigClock', 'micWarn', 'log', 'hoodBtn', 'hoodSub', 'hoodToggle', 'hoodToggleVal', 'hoodDetails', 'hoodDown', 'hoodUp', 'hoodMinVal', 'soundDetails', 'soundTime', 'soundOffNote', 'listenBtn', 'threshold', 'thresholdVal', 'durDown', 'durUp', 'durVal', 'calibrate',
+      'meterFill', 'accFill', 'soundHit', 'soundReason', 'unmute', 'diag', 'soundTest', 'countdown', 'clock', 'bigClock', 'micWarn', 'log', 'hoodBtn', 'hoodSub', 'hoodFill', 'countdownCap', 'hoodToggle', 'hoodToggleVal', 'hoodDetails', 'hoodDown', 'hoodUp', 'hoodMinVal', 'soundDetails', 'soundTime', 'soundOffNote', 'listenBtn', 'threshold', 'thresholdVal', 'durDown', 'durUp', 'durVal', 'calibrate',
       'fromDown', 'fromUp', 'fromVal', 'toDown', 'toUp', 'toVal', 'lockInfo', 'testLight', 'closePanel',
       'micStart', 'winNote', 'lastLight', 'nightTitle', 'nightSummary', 'nightCount', 'nightList', 'nightPrev', 'nightNext', 'histRange', 'chart', 'bars', 'histNote', 'histSince', 'avg', 'copyLog', 'version',
       'panelBack', 'panelTitle', 'menu', 'lamp', 'micAlertText', 'micTip', 'mSound', 'mLight', 'mMon', 'mHood', 'mNight', 'mHelp',
       'pgSound', 'pgLight', 'pgMon', 'pgHood', 'pgNight', 'pgHelp', 'monBadge', 'monBadgeRole', 'monBadgeDot', 'monBadgeWho', 'roleChild', 'roleParent', 'roleParentVal', 'roleOff', 'monSwap', 'monNote', 'monSteps', 'monRoles', 'monPair', 'monScan', 'monPaste', 'monHomeNote', 'monFirstNote', 'phones', 'phoneName', 'phoneRows', 'phonesNote',
       'pair', 'pairTitle', 'pairClose', 'inviteBox', 'monQr', 'monCopy', 'monReset', 'scanBox', 'scanVideo', 'scanNote', 'scanPhoto', 'scanFile',
-      'parent', 'pRole', 'pKid', 'pToChildNote', 'pSwap', 'pIdle', 'pIdleTitle', 'pIdleNote', 'pStart', 'pKids', 'pOthers', 'pRunScan', 'pPushOn', 'pPushVal', 'pPushNote', 'pInvite', 'pNights', 'pScan', 'pLock', 'pToChild', 'pToLight', 'pRun', 'pClock', 'pState', 'pWhy', 'pFill', 'pMark', 'pWarn',
-      'pMute', 'pMore', 'pSettings', 'pThr', 'pThrVal', 'pAlways', 'pAlwaysVal', 'pBoost0', 'pBoost12', 'pBoost24', 'pRelay', 'pRelayVal',
-      'pTopic', 'pTopicCopy', 'pPush', 'pTest', 'pLog', 'pStop', 'roomAudio', 'alarmAudio'
+      'home', 'pHome', 'pStart', 'pStartName', 'pKids', 'pIdleNote', 'pScan', 'panelRole', 'newVersion', 'mPush', 'mListen', 'roleChildVal', 'roleOffVal', 'nightLine', 'nightMarks', 'nightHours', 'installTip', 'install',
+      'pgPush', 'pPushOn', 'pPushVal', 'pPushNote', 'pPush', 'pTopic', 'pTopicCopy',
+      'pgListen', 'pThrBox', 'pThr', 'pThrVal', 'pLimitFill', 'pAlways', 'pAlwaysVal', 'pTest', 'pBoost0', 'pBoost12', 'pBoost24', 'pRelay', 'pRelayVal',
+      'parent', 'pRole', 'pKid', 'pMore', 'pClock', 'pState', 'pFill', 'pMark', 'pWhy', 'pWarn', 'pGo', 'pMute', 'pTonight', 'pTonightVal',
+      'pRemote', 'pLight', 'pLightVal', 'pHood', 'pHoodVal', 'pOthers', 'pRunScan', 'pStop', 'roomAudio', 'alarmAudio'
     ].forEach(function (id) { el[id] = $(id); });
 
     loadSettings();
@@ -5101,7 +5449,7 @@
     loadShared();
     sharedStart();
     el.version.textContent = 'Verzia ' + APP_VERSION;
-    el.mHelp.textContent = 'Verzia ' + APP_VERSION + ' · tipy pre telefón';
+    el.mHelp.textContent = 'Verzia ' + APP_VERSION + ' · tipy a denník';
     snd.state = micWanted() ? 'waiting' : 'off';
     document.body.setAttribute('data-light', 'off');
     applyColor();
