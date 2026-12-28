@@ -90,7 +90,7 @@
   /* Dve samostatné vrstvy, ktoré sa len prelínajú (bez zmeny veľkosti písma – Safari by inak
      nechal na obrazovke zvyšky starých číslic):
      #bigClock = v tme veľký denný čas cez celú obrazovku, takmer čierny;
-     #face     = pri svetle denný čas, pod ním obrovský odpočet a „do zhasnutia“, všetko zarovnané vľavo. */
+     #face     = pri svetle denný čas a pod ním najväčší odpočet, nad nimi posledné zobudenie, pod nimi „do zhasnutia“. */
   #bigClock, #face {
     position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 3;
     display: flex; flex-direction: column; justify-content: center;
@@ -110,51 +110,41 @@
   /* Pri zhasínaní (4 s) sa veľké hodiny objavia až ku koncu – inak preblikujú cez doznievajúce svetlo. */
   body[data-light="off"] #face { transition: opacity 3000ms ease-in; }
   body[data-light="off"] #bigClock { transition: opacity 1500ms ease 2500ms; }
-  /* Hore je riadok „Naposledy…“, dole znak vysielačky a prepínač zvuku, medzi nimi čísla. */
+  /* Všetko je v strede obrazovky, na výšku aj na šírku. So zapnutým digestorom v strede toho, čo ostane vedľa jeho tlačidla.
+     Medzi riadkami je na iPhone SE všade aspoň 24 px: naležato sú rozložené po celej výške, na výšku stoja spolu v strede.
+     Písmo #face je veľkosť odpočtu, čas má 60 % z neho. Popisky sú hore aj dole rovnako vysoké, takže čísla sú v strede aj bez „Naposledy…“. */
   #face {
-    opacity: 0; color: var(--ink);
-    padding: 40px 16px 46px 20px;
-    padding: 40px max(16px, env(safe-area-inset-right)) max(46px, calc(38px + env(safe-area-inset-bottom))) max(20px, env(safe-area-inset-left));
+    align-items: center; justify-content: space-between; opacity: 0; color: var(--ink);
+    padding: 20px 0; padding: calc(12px + max(8px, env(safe-area-inset-bottom))) 0;
+    font-size: 21vw; font-size: min(30vw, calc((100vh - 68px) * .49)); font-size: min(30vw, calc((100svh - 68px) * .49));
   }
-  /* Naležato ich veľkosť určuje výška, ktorá ostane po odrátaní riadkov (118 px). */
-  #clock {
-    font-size: 13vw; font-size: min(13vw, calc((100vh - 118px) * .36)); font-size: min(13vw, calc((100svh - 118px) * .36));
-    font-weight: 700; letter-spacing: -.05em; line-height: .9; opacity: .6;
-  }
+  /* záporný rozostup je aj za poslednou číslicou – okraj ho vracia, inak by čísla neboli v strede */
+  #clock { padding-right: .02em; font-size: .6em; font-weight: 600; letter-spacing: -.02em; line-height: .74; opacity: .6; }
   #countdown {
-    margin: 2vh 0 0 -.04em; height: .9em;
-    font-size: 24vw; font-size: min(24vw, calc((100vh - 118px) * .68)); font-size: min(24vw, calc((100svh - 118px) * .68));
-    font-weight: 800; letter-spacing: -.065em; line-height: .9; opacity: 0;
-    transition: opacity 600ms ease;
+    height: .74em; padding-right: .03em; font-weight: 700; letter-spacing: -.03em; line-height: .74;
+    opacity: 0; transition: opacity 600ms ease;
   }
-  /* desať a viac minút má o číslicu viac */
-  #countdown.long { font-size: 18.5vw; font-size: min(18.5vw, calc((100vh - 118px) * .53)); font-size: min(18.5vw, calc((100svh - 118px) * .53)); }
   #countdown.show { opacity: 1; }
-  #countdownCap { margin-top: 8px; font-size: 16px; font-weight: 500; opacity: 0; transition: opacity 600ms ease; }
-  #countdown.show + #countdownCap { opacity: .65; }
+  #lastLight, #countdownCap { height: 20px; font-size: 16px; font-weight: 500; line-height: 20px; color: var(--ink-soft); }
+  #lastLight { transition: opacity 600ms ease; }
+  #countdownCap { opacity: 0; transition: opacity 600ms ease; }
+  #countdown.show + #countdownCap { opacity: 1; }
   /* výpadok mikrofónu na svetle hovorí riadok pod odpočtom */
-  body.mic-warn #countdown.show + #countdownCap { opacity: 1; font-weight: 700; }
+  body.mic-warn #countdown.show + #countdownCap { font-weight: 700; color: var(--ink); }
   /* Na slabšom svetle je čierny text nečitateľný → oranžová, na strednom jasnejšia. */
   body { --ink: #000; --ink-soft: #000000b3; }
   body.dim-light { --ink: var(--n7); --ink-soft: var(--n7); }
   body.dim-light.mid-light { --ink: var(--txt-hi); --ink-soft: var(--txt-hi); }
-  @media (orientation: landscape) {
-    /* bez tlačidla digestora je na ploche viac miesta → väčšie čísla, popisok vedľa odpočtu */
-    body:not(.hood-on) #clock { font-size: 16vw; font-size: min(16vw, calc((100vh - 118px) * .44)); font-size: min(16vw, calc((100svh - 118px) * .44)); }
-    body:not(.hood-on) #countdown { font-size: 32vw; font-size: min(32vw, calc((100vh - 118px) * .8)); font-size: min(32vw, calc((100svh - 118px) * .8)); }
-    body:not(.hood-on) #left { display: flex; align-items: flex-end; }
-    body:not(.hood-on) #countdownCap { margin: 0 0 4px 16px; }
-  }
   @media (orientation: portrait) {
     #face {
-      padding: 48px 18px 52px;
-      padding: calc(48px + env(safe-area-inset-top)) 18px calc(52px + env(safe-area-inset-bottom));
+      justify-content: center;
+      padding: 52px 0; padding: calc(52px + max(env(safe-area-inset-top), env(safe-area-inset-bottom))) 0;
+      font-size: 39vw; font-size: min(39vw, calc((100vh - 144px) * .52)); font-size: min(39vw, calc((100svh - 144px) * .52));
     }
-    #clock { font-size: 24vw; font-size: min(24vw, 14vh); font-size: min(24vw, 14svh); }
-    #countdown { margin-top: 3.5vh; margin-top: 3.5svh; font-size: 46vw; font-size: min(46vw, 27vh); font-size: min(46vw, 27svh); }
-    #countdown.long { font-size: 35vw; font-size: min(35vw, 21vh); font-size: min(35vw, 21svh); }
-    body:not(.hood-on) #clock { font-size: 34vw; font-size: min(34vw, 20vh); font-size: min(34vw, 20svh); }
-    body:not(.hood-on) #countdown:not(.long) { font-size: 46vw; font-size: min(46vw, 34vh); font-size: min(46vw, 34svh); }
+    #clock { margin-top: .37em; }
+    #countdown { margin: .29em 0 .22em; }
+    /* desať a viac minút má o číslicu viac; výška ostáva, aby nič neposkočilo */
+    #countdown.long { height: .949em; margin: .372em 0 .282em; font-size: .78em; line-height: .949; }
   }
   @media (orientation: landscape) {
     #hint { bottom: 50px; }
@@ -172,15 +162,9 @@
   body.parent-on #toast, body.pair-open #toast { z-index: 30; }
   body[data-light="on"] #hint { opacity: 0; }
 
-  /* Kedy sa svietilo naposledy – len na svetle, vľavo hore. */
-  #lastLight {
-    position: fixed; z-index: 3; pointer-events: none; white-space: nowrap;
-    left: 20px; left: max(20px, env(safe-area-inset-left));
-    top: 16px; top: calc(16px + env(safe-area-inset-top));
-    font-size: 15px; font-weight: 500; color: var(--ink-soft); opacity: 0; transition: opacity 600ms ease;
-  }
-  body[data-light="on"] #lastLight { opacity: 1; }
-  #toast.show ~ #lastLight { opacity: 0; } /* hlásenie je na tom istom mieste */
+  /* hlásenie je na tom istom mieste ako „Naposledy…“, okrem svetla na výšku bez digestora */
+  body.hood-on #toast.show ~ #face #lastLight { opacity: 0; }
+  @media (orientation: landscape) { #toast.show ~ #face #lastLight { opacity: 0; } }
 
   #listenBtn {
     position: fixed; z-index: 4;
@@ -507,14 +491,22 @@
     #hoodBtn.playing .fan { animation: none; }
     .knob:after { transition: none; }
   }
-  .hood-sub { font-size: 32px; font-weight: 700; letter-spacing: -.04em; line-height: 1.1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .hood-sub { font-size: 32px; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; white-space: nowrap; font-variant-numeric: tabular-nums; }
   #hoodBtn.playing .hood-sub { font-size: 26px; }
-  /* naležato: čísla nesiahajú pod tlačidlo (aj počas zhasínania, aby neposkočili) */
-  body.hood-on #face { padding-right: 38vw; }
+  /* čas je v strede plochy vedľa tlačidla a riadky siahajú od jeho horného okraja po dolný; na výšku nad ním
+     (aj počas zhasínania, aby neposkočil) */
+  body.hood-on #face {
+    padding: calc(5vh - 4px) calc(33vw + 16px) calc(22vh - 3px) 0;
+    padding: calc(5svh - 4px) calc(33vw + max(16px, env(safe-area-inset-right))) calc(22svh - 3px) 0;
+    font-size: 17vw; font-size: min(25vw, calc((100vh - 68px) * .405)); font-size: min(25vw, calc((100svh - 68px) * .405));
+  }
   @media (orientation: portrait) {
     #hoodBtn { flex-direction: row; left: 5vw; right: auto; top: auto; bottom: 60px; bottom: calc(60px + env(safe-area-inset-bottom)); width: 90vw; height: 25vh; height: 25svh; }
     #hoodBtn svg { width: 27%; margin: 0 18px 0 0; }
-    body.hood-on #face { padding-right: 18px; padding-bottom: calc(25vh + 60px); padding-bottom: calc(25svh + 60px + env(safe-area-inset-bottom)); }
+    body.hood-on #face {
+      padding: 0 0 calc(25vh + 60px); padding: env(safe-area-inset-top) 0 calc(25svh + 60px + env(safe-area-inset-bottom));
+      font-size: 36vw; font-size: min(36vw, calc((75vh - 148px) * .52)); font-size: min(36vw, calc((75svh - 148px) * .52));
+    }
   }
   @media (orientation: portrait) {
     /* na výšku je vybraná noc hneď pod grafom, priemery až za ňou */
@@ -553,17 +545,15 @@
   #monBadge {
     display: none; position: fixed; z-index: 4; pointer-events: none; white-space: nowrap;
     left: 20px; left: max(20px, env(safe-area-inset-left));
-    bottom: 21px; bottom: calc(13px + max(8px, env(safe-area-inset-bottom)));
-    font-size: 13px; font-weight: 500; color: var(--n3);
+    bottom: 13px; bottom: calc(5px + max(8px, env(safe-area-inset-bottom)));
+    font-size: 13px; font-weight: 500; line-height: 1.3; color: var(--n3);
   }
+  /* pod seba, vpravo dole je prepínač zvuku a v strede „do zhasnutia“; dlhé meno sa skráti */
+  #monBadgeDot { display: none; }
+  #monBadgeWho { display: block; max-width: calc(50vw - 130px); overflow: hidden; text-overflow: ellipsis; }
   body.mon-on #monBadge { display: block; }
   body[data-light="on"] #monBadge { color: var(--ink-soft); }
-  @media (orientation: portrait) {
-    /* na výšku pod seba, vpravo dole je prepínač zvuku; dlhé meno sa skráti */
-    #monBadge { bottom: 13px; bottom: calc(5px + max(8px, env(safe-area-inset-bottom))); line-height: 1.3; }
-    #monBadgeDot { display: none; }
-    #monBadgeWho { display: block; max-width: calc(100vw - 168px); overflow: hidden; text-overflow: ellipsis; }
-  }
+  @media (orientation: portrait) { #monBadgeWho { max-width: calc(100vw - 168px); } }
   /* Pozvánka a jej naskenovanie: jedna obrazovka nad svetlom, nastaveniami aj rodičom. */
   #pair {
     position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 25;
@@ -664,14 +654,12 @@
 <div id="toast" class="msg" role="status"></div>
 <div id="bigClock" aria-hidden="true"></div>
 <div id="face">
+  <div id="lastLight"></div>
   <div id="clock" aria-hidden="true"></div>
-  <div id="left">
-    <div id="countdown" aria-live="off"></div>
-    <div id="countdownCap">do zhasnutia</div>
-  </div>
+  <div id="countdown" aria-live="off"></div>
+  <div id="countdownCap">do zhasnutia</div>
 </div>
 
-<div id="lastLight"></div>
 <div id="monBadge" role="status"><span id="monBadgeRole"></span><span id="monBadgeDot"></span><span id="monBadgeWho"></span></div>
 <button type="button" id="listenBtn" aria-label="Rozsvietenie na zvuk"></button>
 <div id="micWarn" role="status">Mikrofón nejde – ťukni</div>
@@ -1111,7 +1099,7 @@
   try { if (window.top !== window.self) return; } catch (e) { return; }
 
   // ---------- Konštanty ----------
-  var APP_VERSION = '5.0';
+  var APP_VERSION = '5.1';
   var STORAGE_KEY = 'nocne-svetlo-v1';
   var SETTINGS_VERSION = 7;
   var COLORS = { orange: '#FF5A00', red: '#FF1000' };
@@ -1715,10 +1703,11 @@
 
   /** Začiatok predošlého zobudenia (bez toho, ktoré práve svieti). */
   function renderLastLight() {
+    if (!light.on) return; // text zhasína spolu s číslami, nezmizne skôr
     var prev = nights.all.filter(function (x) { return !x[3]; }).pop();
     // v celých minútach ako hodiny nad tým, aby čísla vždy sedeli
     var ago = prev ? (Math.floor(now() / 60000) - Math.floor(prev[0] / 60000)) * 60000 : -1;
-    el.lastLight.textContent = light.on && ago >= 0 && ago < LAST_LIGHT_MAX_MS ? 'Naposledy pred ' + fmtAgo(ago) : '';
+    el.lastLight.textContent = ago >= 0 && ago < LAST_LIGHT_MAX_MS ? 'Naposledy pred ' + fmtAgo(ago) : '';
   }
 
   var hist = { days: 7, sel: null, first: 0, barsAt: '' }; // sel = vybraná noc, null = dnešná (alebo minulá)
