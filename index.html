@@ -380,6 +380,7 @@
   .stepper { flex: 0 0 auto; display: flex; align-items: center; }
   .stepper button { width: 48px; padding: 0; font-size: 24px; }
   .stepper output { width: 88px; text-align: center; color: var(--txt-hi); font-size: 24px; font-weight: 700; letter-spacing: -.02em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  #hoodMinVal { width: 116px; } /* zmestí sa aj „Nonstop“ */
   /* hrubý posuvník: oranžová výplň siaha po gombík (tieň gombíka orezaný dráhou) */
   input[type=range] {
     -webkit-appearance: none; appearance: none;
@@ -891,6 +892,7 @@
       </div>
     </div>
     <p class="small">Tlačidlo sa ukáže, keď svetlo svieti. Hrá upokojujúci šum digestora.</p>
+    <p class="small" id="hoodNote" hidden>Nonstop hrá aj po zhasnutí svetla. Zastavíš ho tak, že rozsvietiš a ťukneš na Stop. Kým hrá, plač svetlo nerozsvieti.</p>
   </div>
 
   <div class="page" id="pgNight" hidden>
@@ -1099,7 +1101,7 @@
   try { if (window.top !== window.self) return; } catch (e) { return; }
 
   // ---------- Konštanty ----------
-  var APP_VERSION = '5.1';
+  var APP_VERSION = '5.2';
   var STORAGE_KEY = 'nocne-svetlo-v1';
   var SETTINGS_VERSION = 7;
   var COLORS = { orange: '#FF5A00', red: '#FF1000' };
@@ -1185,10 +1187,13 @@
     listenFrom: 19 * 60,
     listenTo: 7 * 60,
     hoodEnabled: true,
-    hoodMinutes: 1
+    hoodMinutes: 1 // 1–20, HOOD_NONSTOP = hrá až do vypnutia
   };
 
   // ---------- Čisté pomocné funkcie ----------
+  var HOOD_NONSTOP = 21; // nastavenie nad 20 min = nonstop
+  function hoodSetting() { return settings.hoodMinutes >= HOOD_NONSTOP ? 'Nonstop' : settings.hoodMinutes + ' min'; }
+
   function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
 
   function num(v, def, lo, hi, step) {
@@ -1259,7 +1264,7 @@
       listenFrom: num(o.listenFrom, DEFAULTS.listenFrom, 0, 1439, 1),
       listenTo: num(o.listenTo, DEFAULTS.listenTo, 0, 1439, 1),
       hoodEnabled: o.hoodEnabled !== false,
-      hoodMinutes: num(o.hoodMinutes, DEFAULTS.hoodMinutes, 1, 30, 1)
+      hoodMinutes: num(o.hoodMinutes, DEFAULTS.hoodMinutes, 1, HOOD_NONSTOP, 1)
     };
   }
 
@@ -1930,7 +1935,7 @@
   function scheduleOff() {
     light.baseOffAt = now() + settings.minutes * 60000;
     light.offAt = light.baseOffAt;
-    if (hood.playing && light.offAt < hood.endsAt) light.offAt = hood.endsAt; // digestor dohrá
+    if (hood.playing && !hoodNonstop() && light.offAt < hood.endsAt) light.offAt = hood.endsAt; // digestor dohrá
     armOffTimer();
   }
 
@@ -2019,7 +2024,9 @@
     setLayer(0, FADE_OUT_MS);
     renderCountdown();
     renderClock();
-    if (hood.playing && source !== 'remote') hoodStop(HOOD_FADE_LIGHT_S, 'zhaslo svetlo'); // stíchne spolu so svetlom; rodič má na digestor vlastné tlačidlo
+    // stíchne spolu so svetlom; nonstop hrá ďalej aj v tme a rodič má na digestor vlastné tlačidlo
+    if (hood.playing && !hoodNonstop() && source !== 'remote') hoodStop(HOOD_FADE_LIGHT_S, 'zhaslo svetlo');
+    else if (hood.playing && source === 'manual') toast('Digestor hrá ďalej', 2500);
     renderHood();
     if (source === 'manual') {
       var wasListening = settings.soundEnabled && snd.state === 'running' && !soundBlockReason(now());
@@ -2822,7 +2829,7 @@
     else if (!monReady()) setTile(el.mMon, 'Nespárovaná', 'naskenuj pozvánku');
     else if (!mon.child) setTile(el.mMon, 'Vypnutá', 'iba nočné svetlo');
     else setTile(el.mMon, 'Pri dieťati', childHeard() ? 'počúva ' + childPeer() : 'nikto nepočúva');
-    if (s.hoodEnabled) setTile(el.mHood, s.hoodMinutes + ' min', 'tlačidlo pri svetle');
+    if (s.hoodEnabled) setTile(el.mHood, hoodSetting(), 'tlačidlo pri svetle');
     else setTile(el.mHood, 'Vypnutý', 'tlačidlo je skryté');
     el.lamp.className = s.color === 'red' ? 'red' : '';
     el.lamp.style.opacity = String(0.25 + s.intensity / 100 * 0.75);
@@ -2856,7 +2863,8 @@
     el.hoodToggle.setAttribute('aria-pressed', String(settings.hoodEnabled));
     el.hoodToggleVal.textContent = settings.hoodEnabled ? 'zapnuté' : 'vypnuté';
     el.hoodDetails.style.display = settings.hoodEnabled ? '' : 'none';
-    el.hoodMinVal.textContent = settings.hoodMinutes + ' min';
+    el.hoodMinVal.textContent = hoodSetting();
+    el.hoodNote.hidden = settings.hoodMinutes < HOOD_NONSTOP;
     el.soundDetails.style.display = el.soundTime.style.display = settings.soundEnabled ? '' : 'none';
     el.soundOffNote.style.display = settings.soundEnabled ? 'none' : '';
     el.threshold.value = String(settings.threshold);
@@ -3081,13 +3089,17 @@
   var HOOD_TRIM_S = 0.05;        // okraje dekódovaného zvuku (medzery kodéra)
   var HOOD_XFADE_S = 1;          // prelínanie konca so začiatkom → opakovanie bez cvaknutia
   var HOOD_GAIN = 1;             // plná hlasitosť (súbor je už maximalizovaný)
+  var HOOD_SILENT_MS = 2 * 60 * 1000; // nonstop, ktorý systém tak dlho nepustil, sa vypne
   var HOOD_STOP_LIGHT_MS = 30 * 1000; // po ručnom zastavení svieti svetlo aspoň ešte toľko
 
   var hood = {
     ctx: null, load: null, decoding: null, buffer: null, synthBuf: null, synth: false,
     src: null, filter: null, gain: null, startCt: 0, vol: 0,
-    playing: false, endsAt: 0, quietUntil: 0, timer: null, stopSeq: 0
+    playing: false, endsAt: 0, silentSince: 0, quietUntil: 0, // endsAt = Infinity pri nonstop
+    timer: null, stopSeq: 0
   };
+
+  function hoodNonstop() { return hood.endsAt === Infinity; }
 
   /** Súbor sa načíta hneď pri štarte (zo siete alebo z offline kópie), dekóduje sa až pri ťuku. */
   function hoodPreload() {
@@ -3168,13 +3180,14 @@
     }
     try { var p = hood.ctx.resume(); if (p && p.then) p.then(noop, noop); } catch (e) { /* nič */ }
     hood.playing = true;
-    hood.endsAt = now() + settings.hoodMinutes * 60000;
+    hood.endsAt = settings.hoodMinutes >= HOOD_NONSTOP ? Infinity : now() + settings.hoodMinutes * 60000;
+    hood.silentSince = 0;
     snd.acc = 0;
     pauseMicForHood(); // iOS prepne z „hovoru“ do režimu médií → digestor hrá nahlas
-    if (light.on && light.offAt < hood.endsAt) { light.offAt = hood.endsAt; armOffTimer(); renderCountdown(); }
+    if (light.on && !hoodNonstop() && light.offAt < hood.endsAt) { light.offAt = hood.endsAt; armOffTimer(); renderCountdown(); }
     clearInterval(hood.timer);
     hood.timer = setInterval(hoodTick, 1000);
-    logEvent('Digestor spustený (' + settings.hoodMinutes + ' min)');
+    logEvent('Digestor spustený (' + hoodSetting().toLowerCase() + ')');
     if (!hood.buffer && !hood.load) hoodPreload(); // predošlé načítanie zlyhalo
     hoodBuffer(function (buf) { if (hood.playing && !hood.src) hoodPlay(buf); });
     renderHood();
@@ -3270,7 +3283,10 @@
     // iOS pri uvoľnení mikrofónu alebo hovore kontext preruší → bez obnovy by digestor len ticho odpočítaval
     if (hood.ctx && hood.ctx.state !== 'running') {
       try { hood.ctx.resume().then(noop, noop); } catch (e) { /* nič */ }
-    }
+      // nemý nonstop by celú noc bránil rozsvieteniu na zvuk
+      if (!hood.silentSince) hood.silentSince = now();
+      else if (hoodNonstop() && now() - hood.silentSince >= HOOD_SILENT_MS) { hoodStop(0, 'systém zvuk prerušil'); return; }
+    } else hood.silentSince = 0;
     if (now() >= hood.endsAt) hoodStop(HOOD_FADE_END_S, 'uplynul čas');
     renderHood();
   }
@@ -3281,11 +3297,12 @@
     b.className = (settings.hoodEnabled ? 'enabled' : '') + (hood.playing ? ' playing' : '');
     document.body.classList.toggle('hood-on', settings.hoodEnabled);
     var txt;
-    if (hood.playing) {
+    if (hood.playing && hoodNonstop()) txt = 'Stop';
+    else if (hood.playing) {
       var left = Math.max(0, Math.ceil((hood.endsAt - now()) / 1000));
       txt = Math.floor(left / 60) + ':' + (left % 60 < 10 ? '0' : '') + (left % 60) + ' · stop';
     } else {
-      txt = settings.hoodMinutes + ' min';
+      txt = hoodSetting();
     }
     if (el.hoodSub.textContent !== txt) el.hoodSub.textContent = txt;
     el.hoodFill.style.width = (hood.playing ? clamp((hood.endsAt - now()) / (settings.hoodMinutes * 600), 0, 100) : 0) + '%';
@@ -3303,8 +3320,8 @@
     b.addEventListener('mousedown', function (e) { e.stopPropagation(); });
     b.addEventListener('click', function (e) { e.stopPropagation(); if (now() - lastTouchAt < 1000) return; onHoodBtn(); });
     el.hoodToggle.addEventListener('click', function () { settings.hoodEnabled = !settings.hoodEnabled; changed(); });
-    el.hoodDown.addEventListener('click', function () { settings.hoodMinutes = clamp(settings.hoodMinutes - 1, 1, 30); changed(); });
-    el.hoodUp.addEventListener('click', function () { settings.hoodMinutes = clamp(settings.hoodMinutes + 1, 1, 30); changed(); });
+    el.hoodDown.addEventListener('click', function () { settings.hoodMinutes = clamp(settings.hoodMinutes - 1, 1, HOOD_NONSTOP); changed(); });
+    el.hoodUp.addEventListener('click', function () { settings.hoodMinutes = clamp(settings.hoodMinutes + 1, 1, HOOD_NONSTOP); changed(); });
   }
 
   // ---------- Prepínač počúvania na čiernej ploche ----------
@@ -3493,6 +3510,7 @@
   var MON_RETRY_MS = [6000, 6000, 10000, 15000, 20000, 30000];
   var MON_DECODED_MIN = 1e-8;            // −80 dB; tichá stopa dá po dekódovaní najviac zaokrúhľovací šum okolo −90 dB
   var LINK_DEAD_MS = 25 * 1000;
+  var REMOTE_NONSTOP = 86400;            // s; Infinity sa cez JSON poslať nedá
   var REMOTE_WAIT_MS = 5000;             // dokedy čakať, že telefón pri dieťati potvrdí svetlo alebo digestor
   var PAIR_OPEN_MS = 5 * 60 * 1000;      // ako dlho ostane otvorená pozvánka alebo skenovanie
   var SWAP_SURE_MS = 5000;               // druhé ťuknutie na „Vymeniť“
@@ -3992,10 +4010,10 @@
     var t = now();
     if (kid.n) kid.db = powToDb(kid.sum / kid.n);
     kid.ok = micHealthy(t) && kid.n > 0 && kid.signal;
-    // sv, dg = koľko sekúnd ešte svieti svetlo a hrá digestor; −1 = digestor je vypnutý v nastaveniach
+    // sv, dg = koľko sekúnd ešte svieti svetlo a hrá digestor; −1 = digestor je vypnutý v nastaveniach, REMOTE_NONSTOP = nonstop
     chSend(kid.ch, { t: 'stav', ok: kid.ok, gen: kid.gen, db: kid.db,
       sv: light.on ? Math.max(1, Math.ceil((light.offAt - t) / 1000)) : 0,
-      dg: !settings.hoodEnabled ? -1 : hoodAudible() ? Math.max(1, Math.ceil((hood.endsAt - t) / 1000)) : 0 });
+      dg: !settings.hoodEnabled ? -1 : hoodAudible() ? Math.max(1, Math.min(REMOTE_NONSTOP, Math.ceil((hood.endsAt - t) / 1000))) : 0 });
     kid.sum = 0; kid.n = 0;
     if (++kid.ticks % 20 === 0) { linkSend('zije'); linkCheck(); }
     if (kid.ticks % 4 === 0) {
@@ -5007,7 +5025,7 @@
   // Svetlo a digestor v izbe na diaľku. Ukazuje sa len to, čo hlási telefón pri dieťati, nie to, o čo sa ho odtiaľto požiadalo.
   function remoteLeft(what) { return par.report && (what === 'svetlo' ? par.report.sv : par.report.dg); }
 
-  function fmtLeft(sec) { return 'ešte ' + (sec > 60 ? Math.ceil(sec / 60) + ' min' : sec + ' s'); }
+  function fmtLeft(sec) { return sec >= REMOTE_NONSTOP ? 'nonstop' : 'ešte ' + (sec > 60 ? Math.ceil(sec / 60) + ' min' : sec + ' s'); }
 
   function renderRemote(live) {
     var ask = par.asked;
@@ -5417,7 +5435,7 @@
   function init() {
     ['stage', 'light', 'hint', 'toast', 'panel', 'colOrange', 'colRed', 'intensity', 'intensityVal',
       'minDown', 'minUp', 'minutesVal', 'soundToggle', 'soundToggleVal', 'micStatus', 'levelVal',
-      'meterFill', 'accFill', 'soundHit', 'soundReason', 'unmute', 'diag', 'soundTest', 'countdown', 'clock', 'bigClock', 'micWarn', 'log', 'hoodBtn', 'hoodSub', 'hoodFill', 'countdownCap', 'hoodToggle', 'hoodToggleVal', 'hoodDetails', 'hoodDown', 'hoodUp', 'hoodMinVal', 'soundDetails', 'soundTime', 'soundOffNote', 'listenBtn', 'threshold', 'thresholdVal', 'durDown', 'durUp', 'durVal', 'calibrate',
+      'meterFill', 'accFill', 'soundHit', 'soundReason', 'unmute', 'diag', 'soundTest', 'countdown', 'clock', 'bigClock', 'micWarn', 'log', 'hoodBtn', 'hoodSub', 'hoodFill', 'countdownCap', 'hoodToggle', 'hoodToggleVal', 'hoodDetails', 'hoodNote', 'hoodDown', 'hoodUp', 'hoodMinVal', 'soundDetails', 'soundTime', 'soundOffNote', 'listenBtn', 'threshold', 'thresholdVal', 'durDown', 'durUp', 'durVal', 'calibrate',
       'fromDown', 'fromUp', 'fromVal', 'toDown', 'toUp', 'toVal', 'lockInfo', 'testLight', 'closePanel',
       'micStart', 'winNote', 'lastLight', 'nightTitle', 'nightSummary', 'nightCount', 'nightList', 'nightPrev', 'nightNext', 'histRange', 'chart', 'bars', 'histNote', 'histSince', 'avg', 'copyLog', 'version',
       'panelBack', 'panelTitle', 'menu', 'lamp', 'micAlertText', 'micTip', 'mSound', 'mLight', 'mMon', 'mHood', 'mNight', 'mHelp',
